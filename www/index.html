@@ -90,7 +90,7 @@
     <!-- =========================================================
          PESTAÑA 1: PEDIDOS (VISTA PRINCIPAL DIARIA)
     ========================================================== -->
-    <main id="viewOrders" class="p-4 pt-2 flex-1 flex flex-col gap-4">
+    <main id="viewOrders" class="p-4 pt-4 flex-1 flex flex-col gap-6">
 
       <!-- KPIs compactos del día -->
       <section class="rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-slate-50 border border-emerald-200 p-4 shadow-sm">
@@ -200,7 +200,7 @@
     <!-- =========================================================
          PESTAÑA 2: GASOLINA (OPCIONAL - MEJORA TU EXACTITUD)
     ========================================================== -->
-    <main id="viewGas" class="p-4 pt-2 flex-1 flex-col gap-4 hidden">
+    <main id="viewGas" class="p-4 pt-4 flex-1 flex-col gap-6 hidden">
 
       <!-- Banner informativo -->
       <section class="rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-slate-50 border border-emerald-200 p-4">
@@ -335,7 +335,7 @@
               <button type="button" id="btnCalFuelExtra" class="py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-600 hover:text-slate-900 transition">Extra</button>
             </div>
           </div>
-          <button id="btnSaveStep1" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-white font-extrabold text-xs transition">
+          <button id="btnSaveStep1" type="button" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] text-white font-extrabold text-xs transition">
             Guardar inicio
           </button>
         </div>
@@ -349,7 +349,7 @@
           <p class="text-[11px] text-slate-600 leading-snug">
             Úsala normal. Cuando vuelva a entrar en reserva, anota solo el nuevo kilometraje.
           </p>
-          <p class="text-[11px] font-semibold text-amber-800">Ideal: no eches más gasolina hasta terminar la medición. Si echas, anótala aquí.</p>
+          <p class="text-[11px] font-semibold text-sky-700">Ideal: no eches más gasolina hasta que termine la medición. Si echas, anotarlo aqui.</p>
           <div class="flex gap-2">
             <input type="text" id="calExtra" inputmode="numeric" autocomplete="off" placeholder="Valor extra (COP)" disabled class="hidden flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-500 disabled:cursor-not-allowed" />
             <button type="button" id="btnAddExtra" disabled class="px-3 py-2.5 grow rounded-xl bg-slate-200 text-slate-800 text-xs font-bold disabled:text-slate-400">+ Eché más</button>
@@ -397,7 +397,7 @@
     <!-- =========================================================
          PESTAÑA 3: RESUMEN (DÍA Y MES)
     ========================================================== -->
-    <main id="viewSummary" class="p-4 pt-2 flex-1 flex-col gap-4 hidden">
+    <main id="viewSummary" class="p-4 pt-4 flex-1 flex-col gap-6 hidden">
 
       <!-- Selector Día vs Mes -->
       <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl border border-slate-200">
@@ -538,7 +538,6 @@
       if (!config.extraFactor || config.extraFactor < 1) {
         config.extraFactor = 1.28;
       }
-      // Datos de versiones anteriores: la calibración estaba guardada como valor base
       function migrateCalibratedRate() {
         if (config.fuelType === 'Personalizado' && !config.calibratedRate) {
           config.calibratedRate = config.baseGasCostPerKm;
@@ -686,19 +685,16 @@
         return `~$${numFmt.format(Math.round(ratePerKm * 10))} / 10 km`;
       }
 
-      // Convierte un campo con puntos de miles (ej. "20.000") a número entero
       function parseMoney(val) {
         const digits = String(val || '').replace(/\D/g, '');
         return digits ? parseInt(digits, 10) : 0;
       }
 
-      // Formatea un número entero con puntos de miles (ej. 20000 -> "20.000")
       function formatMoneyInput(val) {
         const num = parseMoney(val);
         return num > 0 ? numFmt.format(num) : '';
       }
 
-      // Aplica formato automático de miles mientras el usuario escribe
       function attachMoneyFormatter(inputEl) {
         if (!inputEl) return;
         inputEl.addEventListener('input', () => {
@@ -743,7 +739,6 @@
         }, 2500);
       }
 
-      // Hook listo para conectar anuncio intersticial de AdMob (con enfriamiento de 4 minutos)
       function triggerSummaryInterstitialIfReady() {
         const now = Date.now();
         if (now - lastInterstitialAt < INTERSTITIAL_COOLDOWN_MS) return;
@@ -753,7 +748,6 @@
         }
       }
 
-      // Hook para anuncio intersticial al editar o eliminar pedidos (máx. 1 vez cada hora)
       function triggerOrderActionInterstitialIfReady(reason) {
         const now = Date.now();
         if (now - lastOrderActionAdAt < ORDER_ACTION_AD_COOLDOWN_MS) return;
@@ -774,7 +768,6 @@
         }
       }
 
-      // Clasificación Semáforo
       function evaluateOrder(pay, tip, km) {
         const gross = pay + tip;
         const gasCost = Math.round(km * config.gasCostPerKm);
@@ -789,7 +782,6 @@
         return { gross, gasCost, net, netPerKm, light };
       }
 
-      // Actualizar vista previa en vivo del evaluador
       function updateLiveEvaluator() {
         const pay = Math.max(0, parseMoney(orderPay.value));
         const tip = Math.max(0, parseMoney(orderTip.value));
@@ -827,7 +819,6 @@
         }
       }
 
-      // Renderizar Pedidos del día seleccionado
       function renderOrdersTab() {
         const selectedDate = getTodayISO();
         if (orderDateBadge) orderDateBadge.textContent = selectedDate;
@@ -930,7 +921,6 @@
         });
       }
 
-      // Renderizar Pestaña Gasolina
       function renderGasTab() {
         const fuel = config.fuelType || 'Corriente';
         const effectiveRate = getEffectiveGasRate();
@@ -944,7 +934,6 @@
         cfgGreenMin.value = formatMoneyInput(config.greenMin);
         cfgYellowMin.value = formatMoneyInput(config.yellowMin);
 
-        // Segmented control Corriente / Extra / Calibrada
         const tabBase = 'py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition';
         btnFuelCorriente.className = fuel === 'Corriente'
           ? `${tabBase} bg-emerald-600 text-white shadow-sm`
@@ -970,13 +959,11 @@
           fuelModeHint.innerHTML = `Base <strong class="text-emerald-700">1.0x</strong>. Usa el valor aproximado de Corriente según tu cilindraje o tu valor manual.`;
         }
 
-        // Actualizar etiquetas de presets (en pesos por 10 km, aproximado)
         const mult = fuel === 'Extra' ? config.extraFactor : 1;
         presetLabel125.textContent = formatPer10Km(BASE_PRESETS['125'] * mult);
         presetLabel160.textContent = formatPer10Km(BASE_PRESETS['160'] * mult);
         presetLabel200.textContent = formatPer10Km(BASE_PRESETS['200'] * mult);
 
-        // Resaltar preset activo
         document.querySelectorAll('.preset-btn').forEach(btn => {
           const cc = btn.getAttribute('data-cc');
           const val = BASE_PRESETS[cc];
@@ -987,7 +974,6 @@
           }
         });
 
-        // Botones de gasolina en calibración
         if (calSelectedFuel === 'Corriente') {
           btnCalFuelCorriente.className = 'py-2 rounded-xl text-xs font-bold border border-emerald-600 bg-emerald-50 text-emerald-800 transition';
           btnCalFuelExtra.className = 'py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-600 hover:text-slate-900 transition';
@@ -996,7 +982,6 @@
           btnCalFuelCorriente.className = 'py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-600 hover:text-slate-900 transition';
         }
 
-        // Estado de calibración en 2 pasos
         if (calibration.active) {
           calAmount.value = formatMoneyInput(calibration.amount);
           calStartKm.value = calibration.startKm;
@@ -1030,15 +1015,6 @@
           btnResetCalibration.classList.add('hidden');
         }
         syncReserve();
-      }
-
-      function formatDurationMinutes(mins) {
-        const total = Math.max(0, Math.round(Number(mins) || 0));
-        if (total <= 0) return '0 min';
-        const h = Math.floor(total / 60);
-        const m = total % 60;
-        if (h === 0) return `${m} min`;
-        return m === 0 ? `${h}h` : `${h}h ${m}m`;
       }
 
       function renderReserveButton(btn, icon, label, confirmed, disabled) {
@@ -1084,7 +1060,6 @@
         });
       }
 
-      // Renderizar Pestaña Resumen
       function renderSummaryTab() {
         const today = getTodayISO();
         const monthPrefix = today.slice(0, 7);
@@ -1128,7 +1103,6 @@
         sumRedStats.textContent = `${r} (${pctR}%)`;
       }
 
-      // Navegación de pestañas
       function switchTab(name) {
         const active = 'py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm transition';
         const inactive = 'py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition';
@@ -1170,7 +1144,6 @@
       tabSummary.addEventListener('click', () => switchTab('summary'));
       btnGasPill.addEventListener('click', () => switchTab('gas'));
 
-      // Guardar pedido
       btnSaveOrder.addEventListener('click', () => {
         const pay = Math.max(0, parseMoney(orderPay.value));
         const tip = Math.max(0, parseMoney(orderTip.value));
@@ -1262,7 +1235,6 @@
         if (el) el.addEventListener('input', updateLiveEvaluator);
       });
 
-      // Selector de tipo de gasolina (Corriente / Extra / Personalizado)
       function selectFuelType(newFuel) {
         if (config.fuelType === newFuel) return;
         config.fuelType = newFuel;
@@ -1320,7 +1292,6 @@
         renderGasTab();
       });
 
-      // Presets rápidos de gasolina según cilindraje y tipo activo
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const cc = btn.getAttribute('data-cc');
@@ -1349,7 +1320,6 @@
         showToast(`Gasolina base ajustada (${formatPer10Km(val)})`);
       });
 
-      // Calibración en 2 pasos
       btnSaveStep1.addEventListener('click', () => {
         const amount = parseMoney(calAmount.value);
         const startKm = Number(calStartKm.value) || 0;
@@ -1432,7 +1402,6 @@
         showToast('Calibración reiniciada', 'info');
       });
 
-      // Umbrales del semáforo
       btnSaveThresholds.addEventListener('click', () => {
         const gMin = parseMoney(cfgGreenMin.value);
         const yMin = parseMoney(cfgYellowMin.value);
@@ -1448,7 +1417,6 @@
         triggerSummaryInterstitialIfReady();
       });
 
-      // Resumen toggle
       sumToggleDay.addEventListener('click', () => {
         summaryMode = 'day';
         sumToggleDay.className = 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition';
@@ -1463,7 +1431,6 @@
         renderSummaryTab();
       });
 
-      // Compartir resumen diario
       btnShareDaily.addEventListener('click', () => {
         const dateStr = getTodayISO();
         const dayOrders = orders.filter(o => o.date === dateStr);
@@ -1512,7 +1479,6 @@
         }
       });
 
-      // Exportar CSV
       btnExportCSV.addEventListener('click', () => {
         if (orders.length === 0) {
           showToast('No hay pedidos para exportar', 'error');
@@ -1535,7 +1501,6 @@
         showToast('Archivo para Excel descargado');
       });
 
-      // Guardar copia de seguridad completa
       if (btnExportJSON) {
         btnExportJSON.addEventListener('click', () => {
           const backup = {
@@ -1559,7 +1524,6 @@
         });
       }
 
-      // Recuperar copia de seguridad
       if (btnImportJSON && importJsonInput) {
         btnImportJSON.addEventListener('click', () => {
           importJsonInput.value = '';
@@ -1605,7 +1569,6 @@
         });
       }
 
-      // Borrar todo (doble toque sin confirm())
       btnWipeAll.addEventListener('click', () => {
         if (!wipeArmed) {
           wipeArmed = true;
@@ -1626,24 +1589,21 @@
         showToast('Todos los pedidos fueron borrados', 'info');
       });
 
-      // Inicialización
       if (orderDateBadge) orderDateBadge.textContent = getTodayISO();
       renderGasTab();
       updateLiveEvaluator();
       renderOrdersTab();
       renderSummaryTab();
 
-      // Registro de Service Worker (PWA / Offline)
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
         });
       }
 
-      // Configuración AdMob (IDs de prueba oficiales de Google)
-      const IS_TESTING_ADS = true; // Cambia a false solo en producción
-      const BANNER_AD_UNIT_ID = 'ca-app-pub-3940256099942544/6300978111'; // Producción: ca-app-pub-2064563401401379/9604626185
-      const INTERSTITIAL_AD_UNIT_ID = 'ca-app-pub-3940256099942544/1033173712'; // Prueba oficial Google
+      const IS_TESTING_ADS = true;
+      const BANNER_AD_UNIT_ID = 'ca-app-pub-3940256099942544/6300978111';
+      const INTERSTITIAL_AD_UNIT_ID = 'ca-app-pub-3940256099942544/1033173712';
 
       window.NetoGoAds = {
         initialized: false,

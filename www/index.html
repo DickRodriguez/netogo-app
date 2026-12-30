@@ -120,8 +120,12 @@
         </div>
       </section>
 
+      <!-- Evaluadores: desliza para pasar del rápido al detallado -->
+      <div>
+        <p class="text-[11px] text-center font-semibold text-slate-500 mb-1.5">← Desliza: rápido / varios pedidos →</p>
+        <div class="flex items-start gap-3 overflow-x-auto snap-x snap-mandatory pb-1">
       <!-- Vista previa en vivo con indicador limpio de rentabilidad -->
-      <section class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
+      <section class="w-[94%] shrink-0 snap-start rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
         <!-- Fecha y Evaluador rápido -->
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Evaluador rápido</h2>
@@ -184,6 +188,20 @@
           </button>
         </div>
       </section>
+        <section class="w-[94%] shrink-0 snap-end rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Evaluador detallado</h2>
+          <p class="text-[11px] text-slate-500 -mt-1">Varios pedidos en un mismo recorrido.</p>
+          <div id="multiRows" class="flex flex-col gap-2"></div>
+          <button type="button" id="btnAddRow" class="py-2.5 rounded-2xl border border-dashed border-emerald-500 text-emerald-700 text-xs font-bold">+ Agregar otro pedido</button>
+          <div class="grid grid-cols-3 gap-2.5">
+            <input type="number" id="multiKm" inputmode="decimal" placeholder="Km de todo el recorrido" aria-label="Km de todo el recorrido" class="col-span-2 w-full bg-white border border-slate-300 rounded-2xl py-2.5 px-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
+            <input type="number" id="multiMinutes" inputmode="numeric" placeholder="Min (opc.)" aria-label="Minutos" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 px-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div id="multiLive" class="rounded-2xl bg-white border border-slate-200 p-3.5 text-xs text-slate-600"></div>
+          <button type="button" id="btnSaveMulti" class="bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-sm">Guardar recorrido</button>
+        </section>
+        </div>
+      </div>
 
       <!-- Lista de pedidos de hoy -->
       <section class="flex flex-col gap-2.5">
@@ -937,7 +955,7 @@
           gas += o.gasCost;
           net += o.net;
           km += o.km;
-          if (o.light === 'green') greens++;
+          if (o.light === 'green') greens += o.count || 1;
         });
 
         todayNetHero.textContent = formatCOP(net);
@@ -945,8 +963,9 @@
         todayGross.textContent = formatCOP(gross);
         todayGas.textContent = formatCOP(gas);
         todayKm.textContent = `${km.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
-        todayGreenPct.textContent = dayOrders.length > 0 ? `${Math.round((greens / dayOrders.length) * 100)}%` : '0%';
-        todayOrderCount.textContent = dayOrders.length;
+        const dayCount = dayOrders.reduce((a, o) => a + (o.count || 1), 0);
+        todayGreenPct.textContent = dayCount > 0 ? `${Math.round((greens / dayCount) * 100)}%` : '0%';
+        todayOrderCount.textContent = dayCount;
 
         if (dayOrders.length === 0) {
           todayOrdersList.innerHTML = `
@@ -1355,7 +1374,8 @@
         } else {
           sumPeriodTitle.textContent = 'Resumen del Mes';
         }
-        sumOrdersCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'pedido' : 'pedidos'}`;
+        const total = filtered.reduce((a, o) => a + (o.count || 1), 0);
+        sumOrdersCount.textContent = `${total} ${total === 1 ? 'pedido' : 'pedidos'}`;
 
         let gross = 0, gas = 0, net = 0, km = 0;
         let g = 0, y = 0, r = 0;
@@ -1365,12 +1385,11 @@
           gas += o.gasCost;
           net += o.net;
           km += o.km;
-          if (o.light === 'green') g++;
-          else if (o.light === 'yellow') y++;
-          else r++;
+          if (o.light === 'green') g += o.count || 1;
+          else if (o.light === 'yellow') y += o.count || 1;
+          else r += o.count || 1;
         });
 
-        const total = filtered.length;
         const pctG = total ? Math.round((g / total) * 100) : 0;
         const pctY = total ? Math.round((y / total) * 100) : 0;
         const pctR = total ? Math.round((r / total) * 100) : 0;
@@ -1825,12 +1844,13 @@
         let gross = 0, gas = 0, net = 0, km = 0, g = 0;
         dayOrders.forEach(o => {
           gross += o.gross; gas += o.gasCost; net += o.net; km += o.km;
-          if (o.light === 'green') g++;
+          if (o.light === 'green') g += o.count || 1;
         });
-        const pct = dayOrders.length ? Math.round((g / dayOrders.length) * 100) : 0;
+        const dayCount = dayOrders.reduce((a, o) => a + (o.count || 1), 0);
+        const pct = dayCount ? Math.round((g / dayCount) * 100) : 0;
         const lines = [
           `📊 NetoGo • ${dateStr}`,
-          `• Pedidos: ${dayOrders.length} (${pct}% rentables)`,
+          `• Pedidos: ${dayCount} (${pct}% rentables)`,
           `• Bruto: ${formatCOP(gross)}`,
           `• Gasolina est.: ${formatCOP(gas)} (${config.fuelType} · ${formatPer10Km(config.gasCostPerKm)})`,
           `• Total km: ${km.toFixed(1)} km`,
@@ -1984,6 +2004,92 @@
       updateLiveEvaluator();
       renderOrdersTab();
       renderSummaryTab();
+
+      // Evaluador detallado: varios pedidos en un recorrido
+      const multiRows = document.getElementById('multiRows');
+      const multiKm = document.getElementById('multiKm');
+      const multiMinutes = document.getElementById('multiMinutes');
+      const multiLive = document.getElementById('multiLive');
+      let multiInputs = [];
+
+      function addRow() {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'numeric';
+        input.placeholder = `Pago pedido ${multiInputs.length + 1} (con propina)`;
+        input.className = 'w-full bg-white border border-slate-300 rounded-2xl py-2.5 px-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600';
+        attachMoneyFormatter(input);
+        input.addEventListener('input', updateMulti);
+        multiRows.appendChild(input);
+        multiInputs.push(input);
+      }
+
+      function readMulti() {
+        const pays = multiInputs.map(i => parseMoney(i.value)).filter(v => v > 0);
+        const km = Math.max(0, Number(multiKm.value) || 0);
+        const total = pays.reduce((a, v) => a + v, 0);
+        return { pays, km, res: evaluateOrder(total, 0, km) };
+      }
+
+      function updateMulti() {
+        const { pays, km, res } = readMulti();
+        const names = { green: 'Rentable', yellow: 'Justo', red: 'No rentable' };
+        const colors = { green: 'text-emerald-700', yellow: 'text-amber-700', red: 'text-rose-700' };
+        multiLive.innerHTML = res.light === 'idle'
+          ? 'Ingresa los pagos y los km'
+          : `<p class="text-sm font-extrabold ${colors[res.light]}">${names[res.light]} · ${pays.length} ${pays.length === 1 ? 'pedido' : 'pedidos'}</p>
+             <p>Bruto ${formatCOP(res.gross)} · Gasolina ${formatCOP(res.gasCost)}</p>
+             <p class="font-bold text-slate-900">Neto ${formatCOP(res.net)} · ${formatCOP(res.netPerKm)}/km</p>`;
+      }
+
+      function resetMulti() {
+        multiRows.innerHTML = '';
+        multiInputs = [];
+        multiKm.value = '';
+        multiMinutes.value = '';
+        addRow();
+        addRow();
+        updateMulti();
+      }
+
+      multiKm.addEventListener('input', updateMulti);
+      document.getElementById('btnAddRow').addEventListener('click', addRow);
+      document.getElementById('btnSaveMulti').addEventListener('click', () => {
+        const { pays, km, res } = readMulti();
+        if (pays.length < 2) {
+          showToast('Ingresa el pago de al menos 2 pedidos', 'error');
+          return;
+        }
+        if (km <= 0) {
+          showToast('Ingresa los km de todo el recorrido', 'error');
+          return;
+        }
+        orders.push({
+          id: Date.now(),
+          date: getTodayISO(),
+          count: pays.length,
+          stopCount: Math.min(5, pays.length),
+          storeCount: 1,
+          pays,
+          pay: res.gross,
+          tip: 0,
+          gross: res.gross,
+          km,
+          minutes: Math.max(0, Number(multiMinutes.value) || 0),
+          gasCostPerKm: config.gasCostPerKm,
+          fuelType: config.fuelType,
+          gasCost: res.gasCost,
+          net: res.net,
+          netPerKm: res.netPerKm,
+          light: res.light
+        });
+        saveJSON(STORAGE_ORDERS, orders);
+        resetMulti();
+        renderOrdersTab();
+        renderSummaryTab();
+        showToast('Recorrido guardado');
+      });
+      resetMulti();
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         window.addEventListener('load', () => {

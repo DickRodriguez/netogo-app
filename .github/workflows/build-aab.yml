@@ -56,7 +56,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -f app/release.keystore ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+          if [ -f release.keystore ] && [ -n "$KEYSTORE_PASSWORD" ]; then
             ./gradlew bundleRelease \
               -Pandroid.injected.signing.store.file=release.keystore \
               -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \

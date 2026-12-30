@@ -1557,6 +1557,33 @@
           navigator.serviceWorker.register('./sw.js').catch(() => {});
         });
       }
+
+      const BANNER_AD_UNIT_ID = 'ca-app-pub-3940256099942544/6300978111'; // Prueba. Producción: ca-app-pub-2064563401401379/9604626185
+
+      window.NetoGoAds = {
+        async initBanner() {
+          const AdMob = window.Capacitor?.Plugins?.AdMob;
+          if (!AdMob) return;
+          try {
+            await AdMob.initialize({ initializeForTesting: true }); // Cambia a false en producción
+            await AdMob.showBanner({
+              adId: BANNER_AD_UNIT_ID,
+              position: 'BOTTOM_CENTER',
+              margin: 0,
+              isTesting: true // Cambia a false en producción
+            });
+            const slot = document.getElementById('adBannerSlot');
+            if (slot) slot.style.display = 'none';
+          } catch (e) {
+            console.warn('AdMob banner error:', e);
+          }
+        }
+      };
+
+      if (window.Capacitor?.isNativePlatform?.()) {
+        document.addEventListener('deviceready', () => window.NetoGoAds.initBanner(), { once: true });
+        window.NetoGoAds.initBanner();
+      }
     })();
   </script>
 </body>

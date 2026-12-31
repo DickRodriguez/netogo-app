@@ -24,6 +24,11 @@
     };
   </script>
   <style>
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
     body {
       font-family: 'Inter', sans-serif;
       background-color: #f4f6f8;
@@ -59,30 +64,44 @@
     .leg-btn-flash {
       animation: legTapFlash 0.24s ease-out;
     }
+    .modal, .modal-content, .popup, #toast, [role="dialog"] {
+      max-width: calc(100vw - 24px) !important;
+      box-sizing: border-box !important;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 380px) {
+      body { font-size: 14px; }
+      button, input, select { max-width: 100%; }
+      header { padding-left: 0.75rem; padding-right: 0.75rem; }
+      #btnGasPill { padding: 0.35rem 0.55rem; font-size: 11px; max-width: 58vw; }
+      #lblGasPill { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      nav button { font-size: 11px; padding-left: 0.25rem; padding-right: 0.25rem; }
+      #btnLegKindStore, #btnLegKindDelivery { white-space: normal; text-align: center; line-height: 1.1; font-size: 10px; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center pb-28 bg-[#f4f6f8] text-slate-900">
 
   <!-- Contenedor principal tipo app móvil -->
-  <div class="w-full max-w-md min-h-screen flex flex-col bg-white shadow-xl border-x border-slate-200/80">
+  <div class="w-full max-w-md min-h-screen flex flex-col bg-white shadow-xl border-x border-slate-200/80 overflow-x-hidden">
 
     <!-- Encabezado superior -->
     <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center p-1 overflow-hidden">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center p-1 overflow-hidden shrink-0">
           <img src="./logo-netogo.png" alt="Logo NetoGo" class="w-full h-full object-contain" onerror="this.style.display='none'" />
         </div>
-        <div>
+        <div class="min-w-0">
           <h1 class="text-lg font-extrabold tracking-tight leading-none text-slate-900">Neto<span class="text-emerald-600">Go</span></h1>
           <p class="text-[11px] text-slate-500 mt-0.5">Colombia (COP)</p>
         </div>
       </div>
 
       <!-- Píldora rápida de costo por km (abre pestaña Gasolina) -->
-      <button id="btnGasPill" type="button" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 active:scale-95 transition border border-emerald-200 flex items-center gap-1.5 text-xs font-bold text-emerald-800 shadow-sm">
-        <i class="ph-bold ph-gas-pump text-emerald-600 text-sm"></i>
+      <button id="btnGasPill" type="button" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 active:scale-95 transition border border-emerald-200 flex items-center gap-1.5 text-xs font-bold text-emerald-800 shadow-sm shrink-0">
+        <i class="ph-bold ph-gas-pump text-emerald-600 text-sm shrink-0"></i>
         <span id="lblGasPill">~$1.600 / 10 km · Corriente</span>
-        <i class="ph-bold ph-caret-right text-slate-400 text-[10px]"></i>
+        <i class="ph-bold ph-caret-right text-slate-400 text-[10px] shrink-0"></i>
       </button>
     </header>
 
@@ -90,13 +109,13 @@
     <nav class="px-4 pt-3 bg-white/95 backdrop-blur pb-2">
       <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl border border-slate-200">
         <button id="tabOrders" type="button" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm transition">
-          <i class="ph-bold ph-traffic-signal text-base"></i> Pedidos
+          <i class="ph-bold ph-traffic-signal text-base shrink-0"></i> Pedidos
         </button>
         <button id="tabGas" type="button" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition">
-          <i class="ph-bold ph-gas-pump text-base"></i> Gasolina
+          <i class="ph-bold ph-gas-pump text-base shrink-0"></i> Gasolina
         </button>
         <button id="tabSummary" type="button" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition">
-          <i class="ph-bold ph-chart-bar text-base"></i> Resumen
+          <i class="ph-bold ph-chart-bar text-base shrink-0"></i> Resumen
         </button>
       </div>
     </nav>
@@ -104,32 +123,32 @@
     <!-- =========================================================
          PESTAÑA 1: PEDIDOS (VISTA PRINCIPAL DIARIA)
     ========================================================== -->
-    <main id="viewOrders" class="p-4 pt-4 flex-1 flex flex-col gap-6">
+    <main id="viewOrders" class="p-4 pt-4 flex-1 flex flex-col gap-6 min-w-0">
 
       <!-- KPIs compactos del día -->
       <section class="rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-slate-50 border border-emerald-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between">
-          <div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
             <p class="text-[10px] uppercase tracking-wider font-bold text-emerald-700">Ganancia Neta del Día</p>
             <p id="todayNetHero" class="text-3xl font-extrabold text-slate-900 mt-0.5 tabular-nums">$ 0</p>
           </div>
-          <div class="text-right">
+          <div class="text-right shrink-0">
             <p class="text-[10px] uppercase tracking-wider font-bold text-slate-500">% Rentables</p>
             <p id="todayGreenPct" class="text-xl font-extrabold text-emerald-700 mt-0.5 tabular-nums">0%</p>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2 mt-3.5 pt-3 border-t border-slate-200">
-          <div>
+          <div class="min-w-0">
             <p class="text-[10px] text-slate-500">Bruto</p>
-            <p id="todayGross" class="text-xs font-bold text-slate-800 tabular-nums">$ 0</p>
+            <p id="todayGross" class="text-xs font-bold text-slate-800 tabular-nums truncate">$ 0</p>
           </div>
-          <div>
+          <div class="min-w-0">
             <p class="text-[10px] text-slate-500">Gasolina est.</p>
-            <p id="todayGas" class="text-xs font-bold text-rose-600 tabular-nums">$ 0</p>
+            <p id="todayGas" class="text-xs font-bold text-rose-600 tabular-nums truncate">$ 0</p>
           </div>
-          <div>
+          <div class="min-w-0">
             <p class="text-[10px] text-slate-500">Km totales</p>
-            <p id="todayKm" class="text-xs font-bold text-sky-700 tabular-nums">0 km</p>
+            <p id="todayKm" class="text-xs font-bold text-sky-700 tabular-nums truncate">0 km</p>
           </div>
         </div>
       </section>
@@ -140,21 +159,21 @@
 
           <!-- Tarjeta 1: Evaluador rápido -->
           <div id="slideQuick" class="snap-center shrink-0 min-w-full w-full rounded-3xl bg-slate-50 border border-slate-200 p-4 shadow-sm flex flex-col gap-3 box-border">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Evaluador rápido</h2>
               <span id="orderDateBadge" class="text-[11px] font-semibold text-slate-500 tabular-nums"></span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label for="orderPay" class="block text-[11px] font-semibold text-slate-700 mb-1">Pago base (COP)</label>
+            <div class="grid grid-cols-2 gap-2.5 items-end">
+              <div class="min-w-0 flex flex-col justify-end">
+                <label for="orderPay" class="block text-[11px] font-semibold text-slate-700 mb-1 leading-tight">Pago base (COP)</label>
                 <div class="relative">
                   <span class="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 font-bold text-sm">$</span>
                   <input type="text" id="orderPay" inputmode="numeric" autocomplete="off" placeholder="7.500" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
                 </div>
               </div>
-              <div>
-                <label for="orderTip" class="block text-[11px] font-semibold text-slate-700 mb-1">Propina / Bono (COP)</label>
+              <div class="min-w-0 flex flex-col justify-end">
+                <label for="orderTip" class="block text-[11px] font-semibold text-slate-700 mb-1 leading-tight">Propina / Bono (COP)</label>
                 <div class="relative">
                   <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">$</span>
                   <input type="text" id="orderTip" inputmode="numeric" autocomplete="off" placeholder="0" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
@@ -170,18 +189,18 @@
             <!-- Evaluador en vivo (Tarjeta 1) -->
             <div id="liveVerdictBox" class="rounded-2xl bg-white border border-slate-200 p-3.5 transition-all">
               <div class="flex items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-2">
-                  <span id="liveLightDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors"></span>
-                  <span id="liveLightLabel" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Ingresa pago y km</span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="liveLightDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors shrink-0"></span>
+                  <span id="liveLightLabel" class="text-xs font-extrabold uppercase tracking-wider text-slate-500 truncate">Ingresa pago y km</span>
                 </div>
                 <span id="liveNetPerKm" class="text-xs font-extrabold text-slate-600 tabular-nums shrink-0">$ 0 / km</span>
               </div>
               <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-1">
                   <span class="text-slate-500">Gasolina est.:</span>
                   <span id="liveOrderGas" class="font-bold text-rose-600 tabular-nums">$ 0</span>
                 </div>
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-1">
                   <span class="text-slate-500">Utilidad neta:</span>
                   <span id="liveOrderNet" class="font-extrabold text-slate-900 tabular-nums">$ 0</span>
                 </div>
@@ -191,34 +210,34 @@
             <!-- Botones (Tarjeta 1) -->
             <div class="flex gap-2.5">
               <button id="btnSaveOrder" type="button" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition">
-                <i class="ph-bold ph-plus-circle text-xl"></i> Guardar Pedido
+                <i class="ph-bold ph-plus-circle text-xl shrink-0"></i> Guardar Pedido
               </button>
-              <button id="btnClearOrder" type="button" title="Limpiar campos" class="px-4 bg-white hover:bg-rose-50 active:scale-95 text-slate-500 hover:text-rose-600 border border-slate-300 rounded-2xl flex items-center justify-center transition">
+              <button id="btnClearOrder" type="button" title="Limpiar campos" class="px-4 bg-white hover:bg-rose-50 active:scale-95 text-slate-500 hover:text-rose-600 border border-slate-300 rounded-2xl flex items-center justify-center transition shrink-0">
                 <i class="ph-bold ph-eraser text-xl"></i>
               </button>
             </div>
-            <p class="mt-3 text-[11px] font-medium text-slate-800 leading-relaxed">
+            <p class="mt-1 text-[11px] font-medium text-slate-700 leading-relaxed text-justify break-words">
               ¿Tu pedido tiene varias recogidas o entregas? También puedes anotarlo aquí. Solo escribe al final todos los kilómetros que recorriste. Desliza al evaluador detallado para registrar pedidos con varios destinatarios, con cada recogida y entrega por separado.
             </p>
           </div>
 
           <!-- Tarjeta 2: Evaluador detallado / Combo (tramo por tramo) -->
           <div id="slideCombo" class="snap-center shrink-0 min-w-full w-full rounded-3xl bg-slate-50 border border-slate-200 p-4 shadow-sm flex flex-col gap-3 box-border">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Evaluador detallado / Combo</h2>
-              <span id="orderRouteHint" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">1 pedido</span>
+              <span id="orderRouteHint" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">1 pedido</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label for="comboPay" class="block text-[11px] font-semibold text-slate-700 mb-1">Pago total (COP)</label>
+            <div class="grid grid-cols-2 gap-2.5 items-end">
+              <div class="min-w-0 flex flex-col justify-end">
+                <label for="comboPay" class="block text-[11px] font-semibold text-slate-700 mb-1 leading-tight">Pago total (COP)</label>
                 <div class="relative">
                   <span class="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 font-bold text-sm">$</span>
                   <input type="text" id="comboPay" inputmode="numeric" autocomplete="off" placeholder="15.000" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
                 </div>
               </div>
-              <div>
-                <label for="comboTip" class="block text-[11px] font-semibold text-slate-700 mb-1">Propina / Bono (COP)</label>
+              <div class="min-w-0 flex flex-col justify-end">
+                <label for="comboTip" class="block text-[11px] font-semibold text-slate-700 mb-1 leading-tight">Propina / Bono (COP)</label>
                 <div class="relative">
                   <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">$</span>
                   <input type="text" id="comboTip" inputmode="numeric" autocomplete="off" placeholder="0" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
@@ -226,13 +245,11 @@
               </div>
             </div>
 
-            <!-- El conteo de pedidos y tiendas se calcula automáticamente desde los tramos -->
-
             <!-- Acumulador progresivo de tramos numerados -->
             <div class="rounded-2xl bg-white border border-slate-200 p-2.5 flex flex-col gap-1.5">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-700">Agrega cada tramo (Recogida o Entrega)</span>
-                <span id="comboLegsTotalLabel" class="text-[11px] font-extrabold text-sky-700 tabular-nums">0 km</span>
+                <span id="comboLegsTotalLabel" class="text-[11px] font-extrabold text-sky-700 tabular-nums shrink-0">0 km</span>
               </div>
               <p class="text-[10px] text-slate-500 leading-snug">
                 Por ejemplo, <strong>Recogida 1</strong> de 5 km y <strong>Entrega 1</strong> de 4 km. El total se calcula solo.
@@ -241,10 +258,10 @@
                 <input type="text" id="comboLegInput" inputmode="decimal" autocomplete="off" placeholder="Km del tramo (ej: 5)" class="w-full bg-slate-50 border border-slate-300 rounded-lg py-2 px-3 text-xs font-bold text-slate-900 focus:outline-none focus:border-sky-600" />
               </div>
               <div class="flex items-center gap-1.5 pt-0.5">
-                <button type="button" id="btnLegKindStore" style="--flash-color: rgba(2, 132, 199, 0.55);" class="flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-sky-600 bg-sky-50 hover:bg-sky-100 text-sky-800 transition">
+                <button type="button" id="btnLegKindStore" style="--flash-color: rgba(2, 132, 199, 0.55);" class="flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none flex items-center justify-center border border-sky-600 bg-sky-50 hover:bg-sky-100 text-sky-800 transition">
                   Recogida (tienda)
                 </button>
-                <button type="button" id="btnLegKindDelivery" style="--flash-color: rgba(5, 150, 105, 0.55);" class="flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition">
+                <button type="button" id="btnLegKindDelivery" style="--flash-color: rgba(5, 150, 105, 0.55);" class="flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none flex items-center justify-center border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition">
                   Entrega (cliente)
                 </button>
               </div>
@@ -254,18 +271,18 @@
             <!-- Evaluador en vivo (Tarjeta 2) -->
             <div id="comboVerdictBox" class="rounded-2xl bg-white border border-slate-200 p-3.5 transition-all">
               <div class="flex items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-2">
-                  <span id="comboLightDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors"></span>
-                  <span id="comboLightLabel" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Ingresa pago y tramos</span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="comboLightDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors shrink-0"></span>
+                  <span id="comboLightLabel" class="text-xs font-extrabold uppercase tracking-wider text-slate-500 truncate">Ingresa pago y tramos</span>
                 </div>
                 <span id="comboNetPerKm" class="text-xs font-extrabold text-slate-600 tabular-nums shrink-0">$ 0 / km</span>
               </div>
               <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-1">
                   <span class="text-slate-500">Gasolina est.:</span>
                   <span id="comboOrderGas" class="font-bold text-rose-600 tabular-nums">$ 0</span>
                 </div>
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-1">
                   <span class="text-slate-500">Utilidad neta:</span>
                   <span id="comboOrderNet" class="font-extrabold text-slate-900 tabular-nums">$ 0</span>
                 </div>
@@ -275,9 +292,9 @@
             <!-- Botones (Tarjeta 2) -->
             <div class="flex gap-2.5">
               <button id="btnSaveComboOrder" type="button" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition">
-                <i class="ph-bold ph-plus-circle text-xl"></i> Guardar Pedido
+                <i class="ph-bold ph-plus-circle text-xl shrink-0"></i> Guardar Pedido
               </button>
-              <button id="btnClearComboOrder" type="button" title="Limpiar combo" class="px-4 bg-white hover:bg-rose-50 active:scale-95 text-slate-500 hover:text-rose-600 border border-slate-300 rounded-2xl flex items-center justify-center transition">
+              <button id="btnClearComboOrder" type="button" title="Limpiar combo" class="px-4 bg-white hover:bg-rose-50 active:scale-95 text-slate-500 hover:text-rose-600 border border-slate-300 rounded-2xl flex items-center justify-center transition shrink-0">
                 <i class="ph-bold ph-eraser text-xl"></i>
               </button>
             </div>
@@ -294,7 +311,7 @@
 
       <!-- Lista de pedidos de hoy -->
       <section class="flex flex-col gap-2.5">
-        <div class="flex items-center justify-between px-1">
+        <div class="flex items-center justify-between px-1 gap-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Pedidos del día (<span id="todayOrderCount">0</span>)</h3>
           <span id="lblSelectedDate" class="text-[11px] font-semibold text-slate-500"></span>
         </div>
@@ -305,21 +322,21 @@
     <!-- =========================================================
          PESTAÑA 2: GASOLINA (OPCIONAL - MEJORA TU EXACTITUD)
     ========================================================== -->
-    <main id="viewGas" class="p-4 pt-4 flex-1 flex-col gap-6 hidden">
+    <main id="viewGas" class="p-4 pt-4 flex-1 flex-col gap-6 hidden min-w-0">
       <section class="rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-slate-50 border border-emerald-200 p-4">
         <div class="flex items-center justify-between mb-1.5">
           <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
             <i class="ph-bold ph-sparkle"></i> Opcional — Mejora tu exactitud
           </span>
         </div>
-        <p class="text-xs text-slate-700 leading-relaxed">
+        <p class="text-xs text-slate-700 leading-relaxed break-words">
           La app ya funciona desde el primer segundo con un valor base aproximado de <strong class="text-emerald-700" id="lblCurrentGasRate">~$1.600 por 10 km · Corriente</strong>. Puedes dejarlo así o ajustarlo aquí si quieres más precisión para tu moto.
         </p>
       </section>
 
       <section class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-          <i class="ph-bold ph-drop text-amber-600 text-base"></i> Tipo de Gasolina
+          <i class="ph-bold ph-drop text-amber-600 text-base shrink-0"></i> Tipo de Gasolina
         </h2>
         <div class="grid grid-cols-3 gap-1.5 bg-slate-200/70 p-1 rounded-2xl border border-slate-200">
           <button id="btnFuelCorriente" type="button" class="py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 bg-emerald-600 text-white shadow-sm transition">Corriente</button>
@@ -328,29 +345,29 @@
         </div>
 
         <div id="extraFactorBox" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-3 flex-col gap-2">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <label for="extraFactorInput" class="text-[11px] font-semibold text-amber-900">Factor de recargo Extra (ej. 1.28x)</label>
             <div class="flex items-center gap-1.5">
               <input type="number" id="extraFactorInput" step="0.01" min="1" max="3" inputmode="decimal" class="w-20 bg-white border border-amber-300 rounded-xl py-1.5 px-2 text-xs font-bold text-slate-900 text-center focus:outline-none focus:border-amber-500" />
               <button id="btnSaveExtraFactor" type="button" class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-white font-bold text-[11px] rounded-xl transition">Aplicar</button>
             </div>
           </div>
-          <p class="text-[10px] text-amber-900/80 leading-snug">
+          <p class="text-[10px] text-amber-900/80 leading-snug break-words">
             Es cuántas veces más cara es la Extra que la Corriente. 1.28 es solo un estimado. Para ajustarlo, divide el precio del galón Extra entre el de Corriente en tu estación.
           </p>
         </div>
 
-        <p id="fuelModeHint" class="text-[11px] text-slate-600 leading-snug">
+        <p id="fuelModeHint" class="text-[11px] text-slate-600 leading-snug break-words">
           Base <strong class="text-emerald-700">1.0x</strong>. Usa el valor aproximado de Corriente según tu cilindraje o tu valor manual.
         </p>
       </section>
 
       <section class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-            <i class="ph-bold ph-gauge text-sky-700 text-base"></i> Opción Rápida (por cilindraje)
+            <i class="ph-bold ph-gauge text-sky-700 text-base shrink-0"></i> Opción Rápida (por cilindraje)
           </h2>
-          <span class="text-[10px] font-semibold text-slate-500">Valores aprox.</span>
+          <span class="text-[10px] font-semibold text-slate-500 shrink-0">Valores aprox.</span>
         </div>
 
         <div class="grid grid-cols-3 gap-2">
@@ -373,45 +390,45 @@
         </p>
 
         <div class="flex gap-2 items-end pt-1">
-          <div class="flex-1">
+          <div class="flex-1 min-w-0">
             <label for="manualGasRate" class="block text-[11px] font-semibold text-slate-600 mb-1">Valor manual por cada 1 km (pesos COP)</label>
             <div class="relative">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-700 font-bold">$</span>
               <input type="text" id="manualGasRate" inputmode="numeric" autocomplete="off" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-8 pr-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600" />
             </div>
           </div>
-          <button id="btnSaveManualGas" type="button" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs rounded-2xl transition">Aplicar</button>
+          <button id="btnSaveManualGas" type="button" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs rounded-2xl transition shrink-0">Aplicar</button>
         </div>
       </section>
 
       <section id="calibrationSection" class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3.5 transition-all">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
-            <i class="ph-bold ph-crosshair text-base text-sky-600"></i> Opción Exacta (Tanqueada en 2 pasos)
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1.5 min-w-0">
+            <i class="ph-bold ph-crosshair text-base text-sky-600 shrink-0"></i> <span class="truncate">Opción Exacta (Tanqueada en 2 pasos)</span>
           </h2>
-          <button id="btnResetCalibration" type="button" class="hidden text-[10px] font-bold text-rose-600 hover:underline">Reiniciar</button>
+          <button id="btnResetCalibration" type="button" class="hidden text-[10px] font-bold text-rose-600 hover:underline shrink-0">Reiniciar</button>
         </div>
 
-        <p class="text-[11px] text-slate-700 leading-snug">
+        <p class="text-[11px] text-slate-700 leading-snug break-words">
           Sirve para saber cuánto gasta <strong class="text-sky-700">de verdad</strong> tu moto y calcular mejor la ganancia de cada pedido. Tus salidas personales no dañan la medición.
         </p>
 
         <div class="rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col gap-2.5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-900">Paso 1: Guardar inicio</span>
-            <span id="badgeStep1" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Pendiente</span>
+            <span id="badgeStep1" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">Pendiente</span>
           </div>
-          <button type="button" id="btnReserve1" aria-pressed="false" class="w-full rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] p-3 text-xs font-bold text-amber-900 flex items-center justify-center gap-2 transition">
+          <button type="button" id="btnReserve1" aria-pressed="false" class="w-full rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] p-3 text-xs font-bold text-amber-900 flex items-center justify-center gap-2 transition text-left">
             <i id="icoReserve1" class="ph-bold ph-warning text-base shrink-0"></i>
-            <span id="lblReserve1">Confirmar: mi moto está en reserva (o muy baja de gasolina)</span>
+            <span id="lblReserve1" class="leading-snug">Confirmar: mi moto está en reserva (o muy baja de gasolina)</span>
           </button>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="calAmount" class="block text-[10px] text-slate-600 mb-1">Valor tanqueado (COP)</label>
+          <div class="grid grid-cols-2 gap-2.5 items-end">
+            <div class="min-w-0 flex flex-col justify-end">
+              <label for="calAmount" class="block text-[10px] text-slate-600 mb-1 leading-tight">Valor tanqueado (COP)</label>
               <input type="text" id="calAmount" inputmode="numeric" autocomplete="off" placeholder="20.000" class="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-500" />
             </div>
-            <div>
-              <label for="calStartKm" class="block text-[10px] text-slate-600 mb-1">Km inicial (odómetro)</label>
+            <div class="min-w-0 flex flex-col justify-end">
+              <label for="calStartKm" class="block text-[10px] text-slate-600 mb-1 leading-tight">Km inicial (odómetro)</label>
               <input type="number" id="calStartKm" inputmode="decimal" placeholder="4500" class="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-500" />
             </div>
           </div>
@@ -426,18 +443,18 @@
         </div>
 
         <div id="step2Card" class="rounded-2xl bg-white/80 border border-slate-200 p-3.5 flex flex-col gap-2.5 opacity-65 transition">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-900">Paso 2: Próxima tanqueada</span>
-            <span id="badgeStep2" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Bloqueado</span>
+            <span id="badgeStep2" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 shrink-0">Bloqueado</span>
           </div>
           <div class="flex gap-2">
             <input type="text" id="calExtra" inputmode="numeric" autocomplete="off" placeholder="Valor extra (COP)" disabled class="hidden flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-500 disabled:cursor-not-allowed" />
             <button type="button" id="btnAddExtra" disabled class="px-3 py-2.5 grow rounded-xl bg-slate-200 text-slate-800 text-xs font-bold disabled:text-slate-400">+ Eché más</button>
           </div>
-          <p id="lblExtra" class="text-[11px] text-slate-600"></p>
-          <button type="button" id="btnReserve2" aria-pressed="false" disabled class="w-full rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] p-3 text-xs font-bold text-amber-900 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed">
+          <p id="lblExtra" class="text-[11px] text-slate-600 break-words"></p>
+          <button type="button" id="btnReserve2" aria-pressed="false" disabled class="w-full rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] p-3 text-xs font-bold text-amber-900 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed text-left">
             <i id="icoReserve2" class="ph-bold ph-warning text-base shrink-0"></i>
-            <span id="lblReserve2">Confirmar: mi moto está en reserva (o muy baja de gasolina)</span>
+            <span id="lblReserve2" class="leading-snug">Confirmar: mi moto está en reserva (o muy baja de gasolina)</span>
           </button>
           <div>
             <label for="calEndKm" class="block text-[10px] text-slate-600 mb-1">Km final (odómetro)</label>
@@ -449,15 +466,18 @@
 
       <section class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-          <i class="ph-bold ph-sliders-horizontal text-emerald-700 text-base"></i> Reglas del Semáforo (Ganancia neta por km)
+          <i class="ph-bold ph-sliders-horizontal text-emerald-700 text-base shrink-0"></i> Reglas del Semáforo (Ganancia neta por km)
         </h2>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="cfgGreenMin" class="block text-[11px] font-semibold text-emerald-700 mb-1">🟢 Mín. Verde (COP/km)</label>
+        <p class="text-[11px] text-slate-600 leading-snug break-words -mt-1">
+          Define cuánto debe dejarte cada kilómetro (descontando gasolina) para marcar el pedido como rentable, justo o malo.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 items-stretch">
+          <div class="min-w-0 flex flex-col justify-end">
+            <label for="cfgGreenMin" class="h-6 flex items-center gap-1 text-[10.5px] font-semibold text-emerald-700 mb-1.5 leading-none whitespace-nowrap overflow-hidden text-ellipsis">🟢 Mín. Verde (COP/km)</label>
             <input type="text" id="cfgGreenMin" inputmode="numeric" autocomplete="off" class="w-full bg-white border border-slate-300 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600" />
           </div>
-          <div>
-            <label for="cfgYellowMin" class="block text-[11px] font-semibold text-amber-700 mb-1">🟡 Mín. Amarillo (COP/km)</label>
+          <div class="min-w-0 flex flex-col justify-end">
+            <label for="cfgYellowMin" class="h-6 flex items-center gap-1 text-[10.5px] font-semibold text-amber-700 mb-1.5 leading-none whitespace-nowrap overflow-hidden text-ellipsis">🟡 Mín. Amarillo (COP/km)</label>
             <input type="text" id="cfgYellowMin" inputmode="numeric" autocomplete="off" class="w-full bg-white border border-slate-300 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
           </div>
         </div>
@@ -468,7 +488,7 @@
     <!-- =========================================================
          PESTAÑA 3: RESUMEN (DÍA Y MES)
     ========================================================== -->
-    <main id="viewSummary" class="p-4 pt-4 flex-1 flex-col gap-6 hidden">
+    <main id="viewSummary" class="p-4 pt-4 flex-1 flex-col gap-6 hidden min-w-0">
       <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl border border-slate-200">
         <button id="sumToggleDay" type="button" class="py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition">Hoy</button>
         <button id="sumToggleMonth" type="button" class="py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition">Este Mes</button>
@@ -476,10 +496,10 @@
 
       <section class="relative rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-slate-50 border border-emerald-200 p-4 shadow-sm">
         <div class="flex items-center justify-between gap-2">
-          <p id="sumPeriodTitle" class="text-[11px] uppercase tracking-wider font-bold text-emerald-700">Resumen de Hoy</p>
-          <div class="flex items-center gap-1.5">
+          <p id="sumPeriodTitle" class="text-[11px] uppercase tracking-wider font-bold text-emerald-700 truncate">Resumen de Hoy</p>
+          <div class="flex items-center gap-1.5 shrink-0">
             <span id="sumOrdersCount" class="text-xs font-bold text-slate-700 bg-white px-2.5 py-0.5 rounded-full border border-slate-200">0 pedidos</span>
-            <button id="btnMonthCalendar" type="button" title="Elegir fecha anterior" aria-expanded="false" class="hidden w-8 h-8 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 hover:text-sky-700 flex items-center justify-center transition active:scale-95">
+            <button id="btnMonthCalendar" type="button" title="Elegir fecha anterior" aria-expanded="false" class="hidden w-8 h-8 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 hover:text-sky-700 items-center justify-center transition active:scale-95">
               <i class="ph-bold ph-calendar-blank text-base"></i>
             </button>
           </div>
@@ -499,7 +519,7 @@
             <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
           </div>
           <div id="calDaysGrid" class="grid grid-cols-7 gap-1 text-center"></div>
-          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
             <span class="text-[10px] text-slate-500 flex items-center gap-1">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block"></span> Día con pedidos
             </span>
@@ -515,30 +535,30 @@
 
         <div class="mt-4 pt-3.5 border-t border-emerald-200/70">
           <div class="flex items-center justify-between gap-2 mb-1.5">
-            <p id="sumChartTitle" class="text-[11px] font-bold text-slate-700">Evolución de ganancia neta</p>
-            <span id="sumChartHint" class="text-[10px] font-semibold text-slate-500">Toca un punto para detalle</span>
+            <p id="sumChartTitle" class="text-[11px] font-bold text-slate-700 truncate">Evolución de ganancia neta</p>
+            <span id="sumChartHint" class="text-[10px] font-semibold text-slate-500 shrink-0">Toca un punto para detalle</span>
           </div>
           <div class="rounded-2xl bg-white border border-slate-200 p-2.5">
             <svg id="sumChartSvg" viewBox="0 0 320 128" class="w-full h-32 overflow-visible select-none" role="img" aria-label="Gráfico de ganancia neta"></svg>
-            <div id="sumChartDetail" class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600">
-              <span id="sumChartDetailLabel" class="font-semibold text-slate-700">Sin datos en el período</span>
-              <span id="sumChartDetailValue" class="font-extrabold text-emerald-700 tabular-nums">$ 0</span>
+            <div id="sumChartDetail" class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+              <span id="sumChartDetailLabel" class="font-semibold text-slate-700 truncate">Sin datos en el período</span>
+              <span id="sumChartDetailValue" class="font-extrabold text-emerald-700 tabular-nums shrink-0">$ 0</span>
             </div>
           </div>
         </div>
 
         <div class="grid grid-cols-3 gap-2 mt-4">
-          <div class="rounded-2xl bg-white border border-slate-200 p-2.5">
+          <div class="rounded-2xl bg-white border border-slate-200 p-2.5 min-w-0">
             <p class="text-[10px] text-slate-500">Ingreso Bruto</p>
-            <p id="sumGross" class="text-xs font-bold text-slate-900 tabular-nums mt-0.5">$ 0</p>
+            <p id="sumGross" class="text-xs font-bold text-slate-900 tabular-nums mt-0.5 truncate">$ 0</p>
           </div>
-          <div class="rounded-2xl bg-white border border-slate-200 p-2.5">
+          <div class="rounded-2xl bg-white border border-slate-200 p-2.5 min-w-0">
             <p class="text-[10px] text-slate-500">Gasolina Est.</p>
-            <p id="sumGas" class="text-xs font-bold text-rose-600 tabular-nums mt-0.5">$ 0</p>
+            <p id="sumGas" class="text-xs font-bold text-rose-600 tabular-nums mt-0.5 truncate">$ 0</p>
           </div>
-          <div class="rounded-2xl bg-white border border-slate-200 p-2.5">
+          <div class="rounded-2xl bg-white border border-slate-200 p-2.5 min-w-0">
             <p class="text-[10px] text-slate-500">Total Km</p>
-            <p id="sumKm" class="text-xs font-bold text-sky-700 tabular-nums mt-0.5">0 km</p>
+            <p id="sumKm" class="text-xs font-bold text-sky-700 tabular-nums mt-0.5 truncate">0 km</p>
           </div>
         </div>
       </section>
@@ -550,33 +570,33 @@
           <div id="barYellow" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
           <div id="barRed" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
         </div>
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5">
-            <p class="text-[10px] font-bold text-emerald-700 uppercase">🟢 Rentables</p>
-            <p id="sumGreenStats" class="text-sm font-extrabold text-slate-900 mt-0.5 tabular-nums">0 (0%)</p>
+        <div class="grid grid-cols-3 gap-2 text-center items-stretch">
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5 min-w-0 flex flex-col items-center justify-between gap-1">
+            <p class="text-[10px] font-bold text-emerald-700 uppercase leading-none whitespace-nowrap">🟢 Rentables</p>
+            <p id="sumGreenStats" class="text-sm font-extrabold text-slate-900 tabular-nums leading-tight">0 (0%)</p>
           </div>
-          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-2.5">
-            <p class="text-[10px] font-bold text-amber-700 uppercase">🟡 Justos</p>
-            <p id="sumYellowStats" class="text-sm font-extrabold text-slate-900 mt-0.5 tabular-nums">0 (0%)</p>
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-2.5 min-w-0 flex flex-col items-center justify-between gap-1">
+            <p class="text-[10px] font-bold text-amber-700 uppercase leading-none whitespace-nowrap">🟡 Justos</p>
+            <p id="sumYellowStats" class="text-sm font-extrabold text-slate-900 tabular-nums leading-tight">0 (0%)</p>
           </div>
-          <div class="rounded-2xl bg-rose-50 border border-rose-200 p-2.5">
-            <p class="text-[10px] font-bold text-rose-700 uppercase">🔴 Malos</p>
-            <p id="sumRedStats" class="text-sm font-extrabold text-slate-900 mt-0.5 tabular-nums">0 (0%)</p>
+          <div class="rounded-2xl bg-rose-50 border border-rose-200 p-2.5 min-w-0 flex flex-col items-center justify-between gap-1">
+            <p class="text-[10px] font-bold text-rose-700 uppercase leading-none whitespace-nowrap">🔴 Malos</p>
+            <p id="sumRedStats" class="text-sm font-extrabold text-slate-900 tabular-nums leading-tight">0 (0%)</p>
           </div>
         </div>
       </section>
 
       <section class="flex flex-col gap-2.5">
         <button id="btnShareDaily" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold text-sm flex items-center justify-center gap-2 transition shadow-sm">
-          <i class="ph-bold ph-whatsapp-logo text-xl"></i> Compartir resumen diario
+          <i class="ph-bold ph-whatsapp-logo text-xl shrink-0"></i> Compartir resumen diario
         </button>
 
         <div class="grid grid-cols-2 gap-2.5">
           <button id="btnExportCSV" type="button" class="py-3 px-3 rounded-2xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
-            <i class="ph-bold ph-file-csv text-base text-emerald-700"></i> Descargar Excel
+            <i class="ph-bold ph-file-csv text-base text-emerald-700 shrink-0"></i> Descargar Excel
           </button>
           <button id="btnWipeAll" type="button" class="py-3 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 active:scale-95 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
-            <i class="ph-bold ph-trash text-base"></i> Borrar datos
+            <i class="ph-bold ph-trash text-base shrink-0"></i> Borrar datos
           </button>
         </div>
 
@@ -597,15 +617,15 @@
     </main>
   </div>
 
-  <!-- Toast de notificaciones -->
-  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-slate-700 text-white text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-300 whitespace-nowrap">
-    <i id="toastIcon" class="ph-bold ph-check-circle text-emerald-400 text-lg"></i>
+  <!-- Toast de notificaciones (ajustado a pantallas angostas y multicapa) -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-slate-700 text-white text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-300 w-max max-w-[calc(100vw-24px)] whitespace-normal text-center">
+    <i id="toastIcon" class="ph-bold ph-check-circle text-emerald-400 text-lg shrink-0"></i>
     <span id="toastMsg">Listo</span>
   </div>
 
   <!-- Espacio reservado para banner de anuncios -->
   <div id="adBannerSlot" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md h-16 z-30 bg-white/95 backdrop-blur border-t border-slate-200 flex items-center justify-center px-3">
-    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 border border-dashed border-slate-300 rounded-lg px-3 py-1.5 w-full text-center">
+    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 border border-dashed border-slate-300 rounded-lg px-3 py-1.5 w-full text-center truncate">
       Espacio reservado para anuncio (Banner inferior)
     </span>
   </div>
@@ -620,7 +640,8 @@
       let lastInterstitialAt = 0;
       let lastOrderActionAdAt = 0;
       let editingOrderId = null;
-      let activeSlide = 0; // 0 = rápido, 1 = combo
+      let isProgrammaticSlideTransition = false;
+      let activeSlide = 0;
       let orderStopCount = 1;
       let orderStoreCount = 1;
       let orderMultiStore = false;
@@ -732,7 +753,6 @@
       const btnLegKindStore = document.getElementById('btnLegKindStore');
       const btnLegKindDelivery = document.getElementById('btnLegKindDelivery');
       const comboLegInput = document.getElementById('comboLegInput');
-      const btnClearComboLegs = document.getElementById('btnClearComboLegs');
       const comboLegsTotalLabel = document.getElementById('comboLegsTotalLabel');
       const comboLegsChips = document.getElementById('comboLegsChips');
       const comboVerdictBox = document.getElementById('comboVerdictBox');
@@ -864,13 +884,13 @@
         if (!toast || !toastMsg || !toastIcon) return;
         toastMsg.textContent = message;
         toastIcon.className = type === 'error'
-          ? 'ph-bold ph-warning-circle text-rose-400 text-lg'
+          ? 'ph-bold ph-warning-circle text-rose-400 text-lg shrink-0'
           : type === 'info'
-          ? 'ph-bold ph-info text-sky-400 text-lg'
-          : 'ph-bold ph-check-circle text-emerald-400 text-lg';
+          ? 'ph-bold ph-info text-sky-400 text-lg shrink-0'
+          : 'ph-bold ph-check-circle text-emerald-400 text-lg shrink-0';
         toast.classList.remove('opacity-0', 'pointer-events-none');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 2400);
+        toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 3600);
       }
 
       function triggerSummaryInterstitialIfReady() {
@@ -887,7 +907,6 @@
         if (window.NetoGoAds?.showInterstitial) window.NetoGoAds.showInterstitial();
       }
 
-      // Al editar un pedido se usa la gasolina con la que se registró
       function currentRate() {
         const editing = orders.find(x => x.id === editingOrderId);
         return (editing && editing.gasCostPerKm) || config.gasCostPerKm;
@@ -917,26 +936,26 @@
 
         if (res.light === 'green') {
           box.className = 'rounded-2xl bg-emerald-50 border border-emerald-300 p-3.5 transition-all';
-          dot.className = 'w-3 h-3 rounded-full bg-emerald-600 transition-colors';
-          label.className = 'text-xs font-extrabold uppercase tracking-wider text-emerald-700';
+          dot.className = 'w-3 h-3 rounded-full bg-emerald-600 transition-colors shrink-0';
+          label.className = 'text-xs font-extrabold uppercase tracking-wider text-emerald-700 truncate';
           label.textContent = 'Rentable';
           netEl.className = 'font-extrabold text-emerald-700 tabular-nums';
         } else if (res.light === 'yellow') {
           box.className = 'rounded-2xl bg-amber-50 border border-amber-300 p-3.5 transition-all';
-          dot.className = 'w-3 h-3 rounded-full bg-amber-500 transition-colors';
-          label.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-700';
+          dot.className = 'w-3 h-3 rounded-full bg-amber-500 transition-colors shrink-0';
+          label.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-700 truncate';
           label.textContent = 'Justo';
           netEl.className = 'font-extrabold text-amber-700 tabular-nums';
         } else if (res.light === 'red') {
           box.className = 'rounded-2xl bg-rose-50 border border-rose-300 p-3.5 transition-all';
-          dot.className = 'w-3 h-3 rounded-full bg-rose-600 transition-colors';
-          label.className = 'text-xs font-extrabold uppercase tracking-wider text-rose-700';
+          dot.className = 'w-3 h-3 rounded-full bg-rose-600 transition-colors shrink-0';
+          label.className = 'text-xs font-extrabold uppercase tracking-wider text-rose-700 truncate';
           label.textContent = 'No rentable';
           netEl.className = 'font-extrabold text-rose-700 tabular-nums';
         } else {
           box.className = 'rounded-2xl bg-white border border-slate-200 p-3.5 transition-all';
-          dot.className = 'w-3 h-3 rounded-full bg-slate-300 transition-colors';
-          label.className = 'text-xs font-extrabold uppercase tracking-wider text-slate-500';
+          dot.className = 'w-3 h-3 rounded-full bg-slate-300 transition-colors shrink-0';
+          label.className = 'text-xs font-extrabold uppercase tracking-wider text-slate-500 truncate';
           label.textContent = idleText;
           netEl.className = 'font-extrabold text-slate-900 tabular-nums';
         }
@@ -957,8 +976,8 @@
       function setEditingMode(id) {
         editingOrderId = id;
         const label = id !== null
-          ? '<i class="ph-bold ph-check-circle text-xl"></i> Guardar cambios'
-          : '<i class="ph-bold ph-plus-circle text-xl"></i> Guardar Pedido';
+          ? '<i class="ph-bold ph-check-circle text-xl shrink-0"></i> Guardar cambios'
+          : '<i class="ph-bold ph-plus-circle text-xl shrink-0"></i> Guardar Pedido';
         const cls = id !== null
           ? 'flex-1 bg-sky-600 hover:bg-sky-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition'
           : 'flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition';
@@ -977,8 +996,8 @@
         if (!btnLegKindStore || !btnLegKindDelivery) return;
         btnLegKindStore.style.setProperty('--flash-color', 'rgba(2, 132, 199, 0.55)');
         btnLegKindDelivery.style.setProperty('--flash-color', 'rgba(5, 150, 105, 0.55)');
-        btnLegKindStore.className = 'flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-sky-600 bg-sky-50 hover:bg-sky-100 text-sky-800 transition';
-        btnLegKindDelivery.className = 'flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition';
+        btnLegKindStore.className = 'flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none flex items-center justify-center border border-sky-600 bg-sky-50 hover:bg-sky-100 text-sky-800 transition';
+        btnLegKindDelivery.className = 'flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none flex items-center justify-center border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition';
       }
       function pulseButtonFlash(btn) {
         if (!btn) return;
@@ -989,18 +1008,6 @@
       }
 
       function renderOrderTypeSelector() {
-        document.querySelectorAll('.order-count-btn').forEach(btn => {
-          const active = Number(btn.getAttribute('data-order-count')) === orderStopCount;
-          btn.className = active
-            ? 'order-count-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition'
-            : 'order-count-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition';
-        });
-        document.querySelectorAll('.store-count-btn').forEach(btn => {
-          const active = Number(btn.getAttribute('data-store-count')) === orderStoreCount;
-          btn.className = active
-            ? 'store-count-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-sky-600 text-white shadow-sm transition'
-            : 'store-count-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition';
-        });
         if (orderRouteHint) {
           orderRouteHint.textContent = formatOrderRouteLabel(orderStopCount, orderMultiStore, orderStoreCount);
         }
@@ -1090,10 +1097,24 @@
         }
       }
 
-      function goToSlide(idx) {
+      function goToSlide(idx, instant = false) {
         if (!evaluatorCarousel) return;
         const target = idx === 1 ? slideCombo : slideQuick;
-        if (target) evaluatorCarousel.scrollTo({ left: target.offsetLeft, behavior: 'smooth' });
+        if (!target) return;
+        const left = target.offsetLeft;
+        activeSlide = idx;
+        updateCarouselDots(idx);
+        isProgrammaticSlideTransition = true;
+        if (instant) {
+          const prevBehavior = evaluatorCarousel.style.scrollBehavior;
+          evaluatorCarousel.style.scrollBehavior = 'auto';
+          evaluatorCarousel.scrollLeft = left;
+          evaluatorCarousel.style.scrollBehavior = prevBehavior;
+          setTimeout(() => { isProgrammaticSlideTransition = false; }, 60);
+        } else {
+          evaluatorCarousel.scrollTo({ left, behavior: 'smooth' });
+          setTimeout(() => { isProgrammaticSlideTransition = false; }, 520);
+        }
       }
 
       if (dotQuick) dotQuick.addEventListener('click', () => goToSlide(0));
@@ -1101,13 +1122,13 @@
 
       if (evaluatorCarousel) {
         evaluatorCarousel.addEventListener('scroll', () => {
+          if (isProgrammaticSlideTransition) return;
           const w = evaluatorCarousel.clientWidth || 1;
           const nextSlide = evaluatorCarousel.scrollLeft > w * 0.45 ? 1 : 0;
           if (nextSlide !== activeSlide) {
             const prevSlide = activeSlide;
             activeSlide = nextSlide;
             updateCarouselDots(activeSlide);
-            // Regla estricta: si vuelve de Combo (1) a Rápido (0), borrar todo en Combo
             if (prevSlide === 1 && activeSlide === 0 && editingOrderId === null) {
               resetComboState(true);
             }
@@ -1217,23 +1238,6 @@
           if (editingOrderId !== null) setEditingMode(null);
         });
       }
-
-      document.querySelectorAll('.order-count-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          orderStopCount = Number(btn.getAttribute('data-order-count')) || 1;
-          renderOrderTypeSelector();
-        });
-      });
-      document.querySelectorAll('.store-count-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          orderStoreCount = Number(btn.getAttribute('data-store-count')) || 1;
-          orderMultiStore = orderStoreCount > 1;
-          renderOrderTypeSelector();
-        });
-      });
-
-      if (btnLegKindStore) btnLegKindStore.addEventListener('click', () => { comboLegKind = 'store'; renderLegKindButtons(); });
-      if (btnLegKindDelivery) btnLegKindDelivery.addEventListener('click', () => { comboLegKind = 'delivery'; renderLegKindButtons(); });
 
       function addComboLegFromInput() {
         if (!comboLegInput) return;
@@ -1358,16 +1362,24 @@
                 : target.km > 0 ? [{ kind: 'total', km: roundKm(target.km) }] : [];
               renderComboLegs();
               renderOrderTypeSelector();
-              goToSlide(1);
+              goToSlide(1, false);
+              if (comboPay) comboPay.focus({ preventScroll: true });
             } else {
+              resetComboState(false);
               if (orderPay) orderPay.value = formatMoneyInput(target.pay);
               if (orderTip) orderTip.value = formatMoneyInput(target.tip);
               if (orderKm) orderKm.value = target.km || '';
-              goToSlide(0);
+              goToSlide(0, false);
+              if (orderPay) orderPay.focus({ preventScroll: true });
             }
             updateLiveEvaluator();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            showToast('Editando pedido...', 'info');
+            if (evaluatorCarousel) {
+              const top = Math.max(0, evaluatorCarousel.getBoundingClientRect().top + window.scrollY - 12);
+              window.scrollTo({ top, behavior: 'smooth' });
+            } else {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            showToast(isComboOrder ? 'Deslizando al evaluador detallado...' : 'Deslizando al evaluador rápido...', 'info');
           });
         });
 
@@ -1475,11 +1487,11 @@
         btn.disabled = Boolean(disabled);
         btn.setAttribute('aria-pressed', confirmed ? 'true' : 'false');
         if (confirmed) {
-          btn.className = 'w-full rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] p-3 text-xs font-bold text-emerald-800 flex items-center justify-center gap-2 transition disabled:opacity-75 disabled:cursor-not-allowed';
+          btn.className = 'w-full rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] p-3 text-xs font-bold text-emerald-800 flex items-center justify-center gap-2 transition disabled:opacity-75 disabled:cursor-not-allowed text-left';
           icon.className = 'ph-bold ph-check-circle text-base text-emerald-600 shrink-0';
           label.textContent = 'Confirmado: moto en reserva o muy baja';
         } else {
-          btn.className = 'w-full rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] p-3 text-xs font-bold text-amber-900 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed';
+          btn.className = 'w-full rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] p-3 text-xs font-bold text-amber-900 flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed text-left';
           icon.className = 'ph-bold ph-warning text-base text-amber-600 shrink-0';
           label.textContent = 'Confirmar: mi moto está en reserva (o muy baja de gasolina)';
         }
@@ -1958,7 +1970,6 @@
         });
       }
 
-      // Guardar los ajustes de gasolina al salir de cada casilla
       if (manualGasRate) manualGasRate.addEventListener('change', () => {
         const val = parseMoney(manualGasRate.value);
         if (val > 0 && val !== Math.round(config.baseGasCostPerKm)) btnSaveManualGas.click();

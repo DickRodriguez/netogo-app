@@ -1174,6 +1174,7 @@
             saveJSON(STORAGE_ORDERS, orders);
             if (orderPay) orderPay.value = '';
             if (orderTip) orderTip.value = '';
+            if (orderKm) orderKm.value = '';
             resetComboState(true);
             setEditingMode(null);
             updateLiveEvaluator();
@@ -1190,6 +1191,7 @@
         saveJSON(STORAGE_ORDERS, orders);
         if (orderPay) orderPay.value = '';
         if (orderTip) orderTip.value = '';
+        if (orderKm) orderKm.value = '';
         resetComboState(true);
         updateLiveEvaluator();
         renderOrdersTab();

@@ -44,6 +44,12 @@ jobs:
             ls -la
           fi
 
+      - name: Forzar ícono nuevo (quitar adaptativo viejo)
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher_background.png
+
       - name: Sincronizar archivos web con Android
         run: npx cap sync android
 

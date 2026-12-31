@@ -59,8 +59,8 @@ jobs:
             npx cap add android
 
           fi
-        - name: Generar iconos de NetoGo
-            run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#ffffff'
+      - name: Generar iconos de NetoGo
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#ffffff'
           npx cap sync android
 
 

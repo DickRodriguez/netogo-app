@@ -38,12 +38,26 @@
     input[type=number] {
       -moz-appearance: textfield;
     }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-in {
       animation: fadeIn 0.18s ease-out forwards;
+    }
+    @keyframes legTapFlash {
+      0% { transform: scale(0.98); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 0 0 6px var(--flash-color, rgba(125, 211, 252, 0.85)); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+    }
+    .leg-btn-flash {
+      animation: legTapFlash 0.24s ease-out;
     }
   </style>
 </head>
@@ -52,11 +66,11 @@
   <!-- Contenedor principal tipo app móvil -->
   <div class="w-full max-w-md min-h-screen flex flex-col bg-white shadow-xl border-x border-slate-200/80">
 
-    <!-- Encabezado superior (fluye con el scroll, no está fijo) -->
+    <!-- Encabezado superior -->
     <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center p-1 overflow-hidden">
-          <img src="./logo-netogo.png" alt="Logo NetoGo" class="w-full h-full object-contain" />
+          <img src="./logo-netogo.png" alt="Logo NetoGo" class="w-full h-full object-contain" onerror="this.style.display='none'" />
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight leading-none text-slate-900">Neto<span class="text-emerald-600">Go</span></h1>
@@ -72,7 +86,7 @@
       </button>
     </header>
 
-    <!-- Selector de 3 pestañas (fluye con el scroll, no está fijo) -->
+    <!-- Selector de 3 pestañas -->
     <nav class="px-4 pt-3 bg-white/95 backdrop-blur pb-2">
       <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl border border-slate-200">
         <button id="tabOrders" type="button" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm transition">
@@ -120,88 +134,163 @@
         </div>
       </section>
 
-      <!-- Evaluadores: desliza para pasar del rápido al detallado -->
-      <div>
-        <p class="text-[11px] text-center font-semibold text-slate-500 mb-1.5">← Desliza: rápido / varios pedidos →</p>
-        <div class="flex items-start gap-3 overflow-x-auto snap-x snap-mandatory pb-1">
-      <!-- Vista previa en vivo con indicador limpio de rentabilidad -->
-      <section class="w-[94%] shrink-0 snap-start rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
-        <!-- Fecha y Evaluador rápido -->
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Evaluador rápido</h2>
-          <span id="orderDateBadge" class="text-[11px] font-semibold text-slate-500 tabular-nums"></span>
-        </div>
+      <!-- Carrusel horizontal fluido: solo se desliza el bloque de valores -->
+      <section class="flex flex-col gap-2.5 w-full overflow-hidden">
+        <div id="evaluatorCarousel" class="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1 w-full">
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label for="orderPay" class="block text-[11px] font-semibold text-slate-700 mb-1">Pago base (COP)</label>
-            <div class="relative">
-              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 font-bold text-sm">$</span>
-              <input type="text" id="orderPay" inputmode="numeric" autocomplete="off" placeholder="7.500" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
-            </div>
-          </div>
-          <div>
-            <label for="orderTip" class="block text-[11px] font-semibold text-slate-700 mb-1">Propina / Bono (opc.)</label>
-            <div class="relative">
-              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-amber-600 font-bold text-sm">$</span>
-              <input type="text" id="orderTip" inputmode="numeric" autocomplete="off" placeholder="0" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500" />
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label for="orderKm" class="block text-xs font-semibold text-slate-700 mb-1">Km totales (ida + entrega + retorno)</label>
-          <div class="relative">
-            <input type="number" id="orderKm" inputmode="decimal" step="0.1" placeholder="Ej: 5.5" class="w-full bg-white border border-slate-300 rounded-2xl py-3 pl-3.5 pr-11 text-base font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-600" />
-            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-bold">km</span>
-          </div>
-        </div>
-
-        <!-- Vista previa en vivo con indicador simple -->
-        <div id="liveVerdictBox" class="rounded-2xl bg-white border border-slate-200 p-3.5 transition-all">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="flex items-center gap-2">
-              <span id="liveLightDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors"></span>
-              <span id="liveLightLabel" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Ingresa pago y km</span>
-            </div>
-            <span id="liveNetPerKm" class="text-xs font-extrabold text-slate-600 tabular-nums shrink-0">$ 0 / km</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+          <!-- Tarjeta 1: Evaluador rápido -->
+          <div id="slideQuick" class="snap-center shrink-0 min-w-full w-full rounded-3xl bg-slate-50 border border-slate-200 p-4 shadow-sm flex flex-col gap-3 box-border">
             <div class="flex items-center justify-between">
-              <span class="text-slate-500">Gasolina est.:</span>
-              <span id="liveOrderGas" class="font-bold text-rose-600 tabular-nums">$ 0</span>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Evaluador rápido</h2>
+              <span id="orderDateBadge" class="text-[11px] font-semibold text-slate-500 tabular-nums"></span>
             </div>
-            <div class="flex items-center justify-between">
-              <span class="text-slate-500">Utilidad neta:</span>
-              <span id="liveOrderNet" class="font-extrabold text-slate-900 tabular-nums">$ 0</span>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="orderPay" class="block text-[11px] font-semibold text-slate-700 mb-1">Pago base (COP)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 font-bold text-sm">$</span>
+                  <input type="text" id="orderPay" inputmode="numeric" autocomplete="off" placeholder="7.500" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
+                </div>
+              </div>
+              <div>
+                <label for="orderTip" class="block text-[11px] font-semibold text-slate-700 mb-1">Propina / Bono (COP)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">$</span>
+                  <input type="text" id="orderTip" inputmode="numeric" autocomplete="off" placeholder="0" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="orderKm" class="block text-[11px] font-semibold text-slate-700 mb-1">Km totales (recogida + entrega)</label>
+              <input type="number" id="orderKm" step="0.1" min="0" inputmode="decimal" autocomplete="off" placeholder="Ej: 4.5" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 px-3.5 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
+              <p class="mt-1 text-[10px] text-slate-400 leading-snug">
+                Puedes anotar el recorrido directo aquí; desliza al evaluador detallado <span class="text-amber-600 font-medium">solo si es necesario</span>.
+              </p>
+            </div>
+
+            <!-- Evaluador en vivo (Tarjeta 1) -->
+            <div id="liveVerdictBox" class="rounded-2xl bg-white border border-slate-200 p-3.5 transition-all">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span id="liveLightDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors"></span>
+                  <span id="liveLightLabel" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Ingresa pago y km</span>
+                </div>
+                <span id="liveNetPerKm" class="text-xs font-extrabold text-slate-600 tabular-nums shrink-0">$ 0 / km</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-500">Gasolina est.:</span>
+                  <span id="liveOrderGas" class="font-bold text-rose-600 tabular-nums">$ 0</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-500">Utilidad neta:</span>
+                  <span id="liveOrderNet" class="font-extrabold text-slate-900 tabular-nums">$ 0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Botones (Tarjeta 1) -->
+            <div class="flex gap-2.5">
+              <button id="btnSaveOrder" type="button" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition">
+                <i class="ph-bold ph-plus-circle text-xl"></i> Guardar Pedido
+              </button>
+              <button id="btnClearOrder" type="button" title="Limpiar campos" class="px-4 bg-white hover:bg-rose-50 active:scale-95 text-slate-500 hover:text-rose-600 border border-slate-300 rounded-2xl flex items-center justify-center transition">
+                <i class="ph-bold ph-eraser text-xl"></i>
+              </button>
             </div>
           </div>
+
+          <!-- Tarjeta 2: Evaluador detallado / Combo (tramo por tramo) -->
+          <div id="slideCombo" class="snap-center shrink-0 min-w-full w-full rounded-3xl bg-slate-50 border border-slate-200 p-4 shadow-sm flex flex-col gap-3 box-border">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Evaluador detallado / Combo</h2>
+              <span id="orderRouteHint" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">1 pedido</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="comboPay" class="block text-[11px] font-semibold text-slate-700 mb-1">Pago total (COP)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 font-bold text-sm">$</span>
+                  <input type="text" id="comboPay" inputmode="numeric" autocomplete="off" placeholder="15.000" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
+                </div>
+              </div>
+              <div>
+                <label for="comboTip" class="block text-[11px] font-semibold text-slate-700 mb-1">Propina / Bono (COP)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">$</span>
+                  <input type="text" id="comboTip" inputmode="numeric" autocomplete="off" placeholder="0" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-7 pr-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
+                </div>
+              </div>
+            </div>
+
+            <!-- El conteo de pedidos y tiendas se calcula automáticamente desde los tramos -->
+
+            <!-- Acumulador progresivo de tramos numerados -->
+            <div class="rounded-2xl bg-white border border-slate-200 p-2.5 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-700">Agrega cada tramo (Tienda o Entrega)</span>
+                <span id="comboLegsTotalLabel" class="text-[11px] font-extrabold text-sky-700 tabular-nums">0 km</span>
+              </div>
+              <p class="text-[10px] text-slate-500 leading-snug">
+                Ej: <strong>Tienda 1: 5 km</strong>, <strong>Entrega 1: 4 km</strong>. El total y el conteo se calculan solos.
+              </p>
+              <div class="pt-0.5">
+                <input type="text" id="comboLegInput" inputmode="decimal" autocomplete="off" placeholder="Km del tramo (ej: 5)" class="w-full bg-slate-50 border border-slate-300 rounded-lg py-2 px-3 text-xs font-bold text-slate-900 focus:outline-none focus:border-sky-600" />
+              </div>
+              <div class="flex items-center gap-1.5 pt-0.5">
+                <button type="button" id="btnLegKindStore" style="--flash-color: rgba(2, 132, 199, 0.55);" class="flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-sky-600 bg-sky-50 hover:bg-sky-100 text-sky-800 transition">
+                  Tienda (recogida)
+                </button>
+                <button type="button" id="btnLegKindDelivery" style="--flash-color: rgba(5, 150, 105, 0.55);" class="flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition">
+                  Entrega (cliente)
+                </button>
+              </div>
+              <div id="comboLegsChips" class="flex flex-wrap gap-1 empty:hidden"></div>
+            </div>
+
+            <!-- Evaluador en vivo (Tarjeta 2) -->
+            <div id="comboVerdictBox" class="rounded-2xl bg-white border border-slate-200 p-3.5 transition-all">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span id="comboLightDot" class="w-3 h-3 rounded-full bg-slate-300 transition-colors"></span>
+                  <span id="comboLightLabel" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Ingresa pago y tramos</span>
+                </div>
+                <span id="comboNetPerKm" class="text-xs font-extrabold text-slate-600 tabular-nums shrink-0">$ 0 / km</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-500">Gasolina est.:</span>
+                  <span id="comboOrderGas" class="font-bold text-rose-600 tabular-nums">$ 0</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-500">Utilidad neta:</span>
+                  <span id="comboOrderNet" class="font-extrabold text-slate-900 tabular-nums">$ 0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Botones (Tarjeta 2) -->
+            <div class="flex gap-2.5">
+              <button id="btnSaveComboOrder" type="button" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition">
+                <i class="ph-bold ph-plus-circle text-xl"></i> Guardar Pedido
+              </button>
+              <button id="btnClearComboOrder" type="button" title="Limpiar combo" class="px-4 bg-white hover:bg-rose-50 active:scale-95 text-slate-500 hover:text-rose-600 border border-slate-300 rounded-2xl flex items-center justify-center transition">
+                <i class="ph-bold ph-eraser text-xl"></i>
+              </button>
+            </div>
+          </div>
+
         </div>
 
-        <!-- Botones -->
-        <div class="flex gap-2.5">
-          <button id="btnSaveOrder" type="button" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition">
-            <i class="ph-bold ph-plus-circle text-xl"></i> Guardar Pedido
-          </button>
-          <button id="btnClearOrder" type="button" title="Limpiar campos" class="px-4 bg-white hover:bg-rose-50 active:scale-95 text-slate-500 hover:text-rose-600 border border-slate-300 rounded-2xl flex items-center justify-center transition">
-            <i class="ph-bold ph-eraser text-xl"></i>
-          </button>
+        <!-- Puntos indicadores interactivos -->
+        <div class="flex items-center justify-center gap-2">
+          <button type="button" id="dotQuick" aria-label="Evaluador rápido" class="h-2 w-6 rounded-full bg-emerald-600 transition-all"></button>
+          <button type="button" id="dotCombo" aria-label="Evaluador detallado / Combo" class="h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all"></button>
         </div>
       </section>
-        <section class="w-[94%] shrink-0 snap-end rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Evaluador detallado</h2>
-          <p class="text-[11px] text-slate-500 -mt-1">Varios pedidos en un mismo recorrido.</p>
-          <div id="multiRows" class="flex flex-col gap-2"></div>
-          <button type="button" id="btnAddRow" class="py-2.5 rounded-2xl border border-dashed border-emerald-500 text-emerald-700 text-xs font-bold">+ Agregar otro pedido</button>
-          <div class="grid grid-cols-3 gap-2.5">
-            <input type="number" id="multiKm" inputmode="decimal" placeholder="Km de todo el recorrido" aria-label="Km de todo el recorrido" class="col-span-2 w-full bg-white border border-slate-300 rounded-2xl py-2.5 px-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
-            <input type="number" id="multiMinutes" inputmode="numeric" placeholder="Min (opc.)" aria-label="Minutos" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 px-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
-          </div>
-          <div id="multiLive" class="rounded-2xl bg-white border border-slate-200 p-3.5 text-xs text-slate-600"></div>
-          <button type="button" id="btnSaveMulti" class="bg-emerald-600 text-white font-extrabold py-3.5 rounded-2xl text-sm">Guardar recorrido</button>
-        </section>
-        </div>
-      </div>
 
       <!-- Lista de pedidos de hoy -->
       <section class="flex flex-col gap-2.5">
@@ -209,9 +298,7 @@
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Pedidos del día (<span id="todayOrderCount">0</span>)</h3>
           <span id="lblSelectedDate" class="text-[11px] font-semibold text-slate-500"></span>
         </div>
-        <div id="todayOrdersList" class="flex flex-col gap-2">
-          <!-- Renderizado por JS -->
-        </div>
+        <div id="todayOrdersList" class="flex flex-col gap-2"></div>
       </section>
     </main>
 
@@ -219,8 +306,6 @@
          PESTAÑA 2: GASOLINA (OPCIONAL - MEJORA TU EXACTITUD)
     ========================================================== -->
     <main id="viewGas" class="p-4 pt-4 flex-1 flex-col gap-6 hidden">
-
-      <!-- Banner informativo -->
       <section class="rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-slate-50 border border-emerald-200 p-4">
         <div class="flex items-center justify-between mb-1.5">
           <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
@@ -232,24 +317,16 @@
         </p>
       </section>
 
-      <!-- Selector de tipo de gasolina (Corriente / Extra / Calibrada) -->
       <section class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
           <i class="ph-bold ph-drop text-amber-600 text-base"></i> Tipo de Gasolina
         </h2>
         <div class="grid grid-cols-3 gap-1.5 bg-slate-200/70 p-1 rounded-2xl border border-slate-200">
-          <button id="btnFuelCorriente" type="button" class="py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 bg-emerald-600 text-white shadow-sm transition">
-            Corriente
-          </button>
-          <button id="btnFuelExtra" type="button" class="py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 transition">
-            Extra
-          </button>
-          <button id="btnFuelCustom" type="button" class="py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 transition">
-            Calibrada
-          </button>
+          <button id="btnFuelCorriente" type="button" class="py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 bg-emerald-600 text-white shadow-sm transition">Corriente</button>
+          <button id="btnFuelExtra" type="button" class="py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 transition">Extra</button>
+          <button id="btnFuelCustom" type="button" class="py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 transition">Calibrada</button>
         </div>
 
-        <!-- Factor de recargo editable para Extra -->
         <div id="extraFactorBox" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-3 flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
             <label for="extraFactorInput" class="text-[11px] font-semibold text-amber-900">Factor de recargo Extra (ej. 1.28x)</label>
@@ -268,7 +345,6 @@
         </p>
       </section>
 
-      <!-- Opción Rápida por cilindraje -->
       <section class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
@@ -304,13 +380,10 @@
               <input type="text" id="manualGasRate" inputmode="numeric" autocomplete="off" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 pl-8 pr-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600" />
             </div>
           </div>
-          <button id="btnSaveManualGas" type="button" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs rounded-2xl transition">
-            Aplicar
-          </button>
+          <button id="btnSaveManualGas" type="button" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs rounded-2xl transition">Aplicar</button>
         </div>
       </section>
 
-      <!-- Opción Exacta: Tanqueada de Referencia en 2 pasos -->
       <section id="calibrationSection" class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3.5 transition-all">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
@@ -323,15 +396,11 @@
           Sirve para saber cuánto gasta <strong class="text-sky-700">de verdad</strong> tu moto y calcular mejor la ganancia de cada pedido. Tus salidas personales no dañan la medición.
         </p>
 
-        <!-- Paso 1 -->
         <div class="rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col gap-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-900">Paso 1: Guardar inicio</span>
             <span id="badgeStep1" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Pendiente</span>
           </div>
-          <p class="text-[11px] text-slate-600 leading-snug">
-            Cuando tu moto te pida gasolina (reserva), tanquea un valor fijo (ej. $20.000) y anota el kilometraje actual del tablero.
-          </p>
           <button type="button" id="btnReserve1" aria-pressed="false" class="w-full rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] p-3 text-xs font-bold text-amber-900 flex items-center justify-center gap-2 transition">
             <i id="icoReserve1" class="ph-bold ph-warning text-base shrink-0"></i>
             <span id="lblReserve1">Confirmar: mi moto está en reserva (o muy baja de gasolina)</span>
@@ -353,21 +422,14 @@
               <button type="button" id="btnCalFuelExtra" class="py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-600 hover:text-slate-900 transition">Extra</button>
             </div>
           </div>
-          <button id="btnSaveStep1" type="button" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] text-white font-extrabold text-xs transition">
-            Guardar inicio
-          </button>
+          <button id="btnSaveStep1" type="button" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] text-white font-extrabold text-xs transition">Guardar inicio</button>
         </div>
 
-        <!-- Paso 2 -->
         <div id="step2Card" class="rounded-2xl bg-white/80 border border-slate-200 p-3.5 flex flex-col gap-2.5 opacity-65 transition">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-900">Paso 2: Próxima tanqueada</span>
             <span id="badgeStep2" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Bloqueado</span>
           </div>
-          <p class="text-[11px] text-slate-600 leading-snug">
-            Úsala normal. Cuando vuelva a entrar en reserva, anota solo el nuevo kilometraje.
-          </p>
-          <p class="text-[11px] font-semibold text-sky-700">Ideal: no eches más gasolina hasta que termine la medición. Si echas, anotarlo aqui.</p>
           <div class="flex gap-2">
             <input type="text" id="calExtra" inputmode="numeric" autocomplete="off" placeholder="Valor extra (COP)" disabled class="hidden flex-1 min-w-0 bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-500 disabled:cursor-not-allowed" />
             <button type="button" id="btnAddExtra" disabled class="px-3 py-2.5 grow rounded-xl bg-slate-200 text-slate-800 text-xs font-bold disabled:text-slate-400">+ Eché más</button>
@@ -381,21 +443,14 @@
             <label for="calEndKm" class="block text-[10px] text-slate-600 mb-1">Km final (odómetro)</label>
             <input type="number" id="calEndKm" inputmode="decimal" placeholder="4595" disabled class="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600 disabled:cursor-not-allowed" />
           </div>
-          <button id="btnCalcStep2" type="button" disabled class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold text-xs transition disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed">
-            Calcular mi consumo exacto
-          </button>
+          <button id="btnCalcStep2" type="button" disabled class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold text-xs transition disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed">Calcular mi consumo exacto</button>
         </div>
-
       </section>
 
-      <!-- Umbrales del semáforo -->
       <section class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
           <i class="ph-bold ph-sliders-horizontal text-emerald-700 text-base"></i> Reglas del Semáforo (Ganancia neta por km)
         </h2>
-        <p class="text-[11px] text-slate-600 -mt-1">
-          Ganancia limpia por km ya descontando la gasolina.
-        </p>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="cfgGreenMin" class="block text-[11px] font-semibold text-emerald-700 mb-1">🟢 Mín. Verde (COP/km)</label>
@@ -406,9 +461,7 @@
             <input type="text" id="cfgYellowMin" inputmode="numeric" autocomplete="off" class="w-full bg-white border border-slate-300 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
           </div>
         </div>
-        <button id="btnSaveThresholds" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-white font-bold text-xs transition">
-          Guardar reglas del semáforo
-        </button>
+        <button id="btnSaveThresholds" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-white font-bold text-xs transition">Guardar reglas del semáforo</button>
       </section>
     </main>
 
@@ -416,14 +469,11 @@
          PESTAÑA 3: RESUMEN (DÍA Y MES)
     ========================================================== -->
     <main id="viewSummary" class="p-4 pt-4 flex-1 flex-col gap-6 hidden">
-
-      <!-- Selector Día vs Mes -->
       <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl border border-slate-200">
         <button id="sumToggleDay" type="button" class="py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition">Hoy</button>
         <button id="sumToggleMonth" type="button" class="py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition">Este Mes</button>
       </div>
 
-      <!-- Tarjeta Principal Resumen -->
       <section class="relative rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-slate-50 border border-emerald-200 p-4 shadow-sm">
         <div class="flex items-center justify-between gap-2">
           <p id="sumPeriodTitle" class="text-[11px] uppercase tracking-wider font-bold text-emerald-700">Resumen de Hoy</p>
@@ -435,7 +485,6 @@
           </div>
         </div>
 
-        <!-- Popover de calendario desplegable (funciona en WebView/Android) -->
         <div id="calendarPopover" class="hidden mt-3 rounded-2xl bg-white border border-slate-200 shadow-lg p-3 animate-fade-in">
           <div class="flex items-center justify-between mb-2">
             <button id="btnCalPrevMonth" type="button" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center transition" title="Mes anterior">
@@ -464,7 +513,6 @@
         </div>
         <p class="text-[11px] text-slate-500 mt-0.5">Ganancia neta (descontando solo gasolina estimada).</p>
 
-        <!-- Gráfico interactivo (Hoy / Este Mes o día seleccionado) -->
         <div class="mt-4 pt-3.5 border-t border-emerald-200/70">
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <p id="sumChartTitle" class="text-[11px] font-bold text-slate-700">Evolución de ganancia neta</p>
@@ -495,16 +543,13 @@
         </div>
       </section>
 
-      <!-- Desglose Semáforo -->
       <section class="rounded-3xl bg-slate-50 border border-slate-200 p-4 flex flex-col gap-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Calidad de tus pedidos</h2>
-
         <div class="w-full h-3.5 rounded-full bg-slate-200 overflow-hidden flex border border-slate-200">
           <div id="barGreen" class="h-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
           <div id="barYellow" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
           <div id="barRed" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
         </div>
-
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5">
             <p class="text-[10px] font-bold text-emerald-700 uppercase">🟢 Rentables</p>
@@ -521,7 +566,6 @@
         </div>
       </section>
 
-      <!-- Acciones: Compartir, Exportar CSV, Copia de seguridad y Limpiar -->
       <section class="flex flex-col gap-2.5">
         <button id="btnShareDaily" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold text-sm flex items-center justify-center gap-2 transition shadow-sm">
           <i class="ph-bold ph-whatsapp-logo text-xl"></i> Compartir resumen diario
@@ -537,9 +581,7 @@
         </div>
 
         <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 flex flex-col gap-2">
-          <p class="text-[11px] text-slate-600 leading-snug">
-            Para no perder tus pedidos ni tu calibración si cambias de celular:
-          </p>
+          <p class="text-[11px] text-slate-600 leading-snug">Para no perder tus pedidos ni tu calibración si cambias de celular:</p>
           <div class="grid grid-cols-2 gap-2">
             <button id="btnExportJSON" type="button" class="py-3 px-2 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
               <i class="ph-bold ph-download-simple text-base text-sky-700 shrink-0"></i> Guardar copia de datos
@@ -553,16 +595,15 @@
         <p id="wipeConfirmHint" class="hidden text-[11px] text-center text-rose-600 font-semibold">Toca de nuevo "Borrar datos" para confirmar.</p>
       </section>
     </main>
-
   </div>
 
-  <!-- Toast de notificaciones (sin alert/confirm) -->
+  <!-- Toast de notificaciones -->
   <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-slate-700 text-white text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-300 whitespace-nowrap">
     <i id="toastIcon" class="ph-bold ph-check-circle text-emerald-400 text-lg"></i>
     <span id="toastMsg">Listo</span>
   </div>
 
-  <!-- Espacio reservado para banner de anuncios (AdMob inferior) -->
+  <!-- Espacio reservado para banner de anuncios -->
   <div id="adBannerSlot" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md h-16 z-30 bg-white/95 backdrop-blur border-t border-slate-200 flex items-center justify-center px-3">
     <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 border border-dashed border-slate-300 rounded-lg px-3 py-1.5 w-full text-center">
       Espacio reservado para anuncio (Banner inferior)
@@ -574,35 +615,49 @@
       const STORAGE_ORDERS = 'rutaneta_v3_orders';
       const STORAGE_CONFIG = 'rutaneta_v3_config';
       const STORAGE_CAL = 'rutaneta_v3_calibration';
-      const INTERSTITIAL_COOLDOWN_MS = 4 * 60 * 1000; // 4 minutos
-      const ORDER_ACTION_AD_COOLDOWN_MS = 60 * 60 * 1000; // 1 hora para editar/eliminar pedidos
+      const INTERSTITIAL_COOLDOWN_MS = 4 * 60 * 1000;
+      const ORDER_ACTION_AD_COOLDOWN_MS = 60 * 60 * 1000;
       let lastInterstitialAt = 0;
       let lastOrderActionAdAt = 0;
       let editingOrderId = null;
-
-      // Valores por defecto aproximados (se guardan en pesos por 1 km internamente)
+      let activeSlide = 0; // 0 = rápido, 1 = combo
+      let orderStopCount = 1;
+      let orderStoreCount = 1;
+      let orderMultiStore = false;
+      let comboLegs = [];
+      let comboLegKind = 'store';
       const BASE_PRESETS = { '125': 160, '160': 220, '200': 310 };
 
       const defaultConfig = {
-        fuelType: 'Corriente', // 'Corriente' | 'Extra' | 'Personalizado'
-        baseGasCostPerKm: 220, // $/km base (sin multiplicar)
-        extraFactor: 1.28,     // Recargo editable para Extra
-        gasCostPerKm: 220,     // $/km efectivo actual
-        calibratedRate: 0,     // $/km medido en la tanqueada de 2 pasos
-        greenMin: 1000,        // >= $1.000 COP/km neto
-        yellowMin: 600         // $600 - $999 COP/km neto
+        fuelType: 'Corriente',
+        baseGasCostPerKm: 220,
+        extraFactor: 1.28,
+        gasCostPerKm: 220,
+        calibratedRate: 0,
+        greenMin: 1000,
+        yellowMin: 600
       };
 
+      function loadJSON(key, fallback) {
+        try {
+          const val = JSON.parse(localStorage.getItem(key));
+          return val !== null && val !== undefined ? val : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+      }
+
       let config = { ...defaultConfig, ...loadJSON(STORAGE_CONFIG, defaultConfig) };
-      if (!['Corriente', 'Extra', 'Personalizado'].includes(config.fuelType)) {
-        config.fuelType = 'Corriente';
-      }
-      if (!config.baseGasCostPerKm || config.baseGasCostPerKm <= 0) {
-        config.baseGasCostPerKm = config.gasCostPerKm || 220;
-      }
-      if (!config.extraFactor || config.extraFactor < 1) {
-        config.extraFactor = 1.28;
-      }
+      if (!['Corriente', 'Extra', 'Personalizado'].includes(config.fuelType)) config.fuelType = 'Corriente';
+      if (!config.baseGasCostPerKm || config.baseGasCostPerKm <= 0) config.baseGasCostPerKm = config.gasCostPerKm || 220;
+      if (!config.extraFactor || config.extraFactor < 1) config.extraFactor = 1.28;
+
       function migrateCalibratedRate() {
         if (config.fuelType === 'Personalizado' && !config.calibratedRate) {
           config.calibratedRate = config.baseGasCostPerKm;
@@ -610,24 +665,23 @@
         }
       }
       migrateCalibratedRate();
+
       function getEffectiveGasRate() {
-        if (config.fuelType === 'Personalizado') {
-          return Math.round(config.calibratedRate);
-        }
-        if (config.fuelType === 'Extra') {
-          return Math.round(config.baseGasCostPerKm * config.extraFactor);
-        }
+        if (config.fuelType === 'Personalizado') return Math.round(config.calibratedRate);
+        if (config.fuelType === 'Extra') return Math.round(config.baseGasCostPerKm * config.extraFactor);
         return Math.round(config.baseGasCostPerKm);
       }
       config.gasCostPerKm = getEffectiveGasRate();
+
       let orders = loadJSON(STORAGE_ORDERS, []);
+      if (!Array.isArray(orders)) orders = [];
       let calibration = loadJSON(STORAGE_CAL, { active: false, amount: 0, startKm: 0, fuelType: config.fuelType });
       if (!calibration.fuelType) calibration.fuelType = config.fuelType;
       let calSelectedFuel = calibration.fuelType;
       let reserve1Confirmed = Boolean(calibration.active);
       let reserve2Confirmed = false;
-      let summaryMode = 'day'; // 'day' | 'month'
-      let selectedSummaryDate = ''; // YYYY-MM-DD para consultar días anteriores en Este Mes
+      let summaryMode = 'day';
+      let selectedSummaryDate = '';
       let calendarOpen = false;
       let calendarCursor = new Date();
       calendarCursor.setDate(1);
@@ -635,9 +689,7 @@
       let wipeArmed = false;
       let wipeTimer = null;
 
-      if (!Array.isArray(orders)) orders = [];
-
-      // Referencias DOM - Navegación
+      // Referencias DOM
       const btnGasPill = document.getElementById('btnGasPill');
       const lblGasPill = document.getElementById('lblGasPill');
       const tabOrders = document.getElementById('tabOrders');
@@ -647,13 +699,20 @@
       const viewGas = document.getElementById('viewGas');
       const viewSummary = document.getElementById('viewSummary');
 
-      // Referencias DOM - Pestaña Pedidos
       const todayNetHero = document.getElementById('todayNetHero');
       const todayGreenPct = document.getElementById('todayGreenPct');
       const todayGross = document.getElementById('todayGross');
       const todayGas = document.getElementById('todayGas');
       const todayKm = document.getElementById('todayKm');
       const orderDateBadge = document.getElementById('orderDateBadge');
+
+      const evaluatorCarousel = document.getElementById('evaluatorCarousel');
+      const slideQuick = document.getElementById('slideQuick');
+      const slideCombo = document.getElementById('slideCombo');
+      const dotQuick = document.getElementById('dotQuick');
+      const dotCombo = document.getElementById('dotCombo');
+
+      // Tarjeta 1
       const orderPay = document.getElementById('orderPay');
       const orderTip = document.getElementById('orderTip');
       const orderKm = document.getElementById('orderKm');
@@ -665,11 +724,31 @@
       const liveOrderNet = document.getElementById('liveOrderNet');
       const btnSaveOrder = document.getElementById('btnSaveOrder');
       const btnClearOrder = document.getElementById('btnClearOrder');
+
+      // Tarjeta 2 (Combo)
+      const comboPay = document.getElementById('comboPay');
+      const comboTip = document.getElementById('comboTip');
+      const orderRouteHint = document.getElementById('orderRouteHint');
+      const btnLegKindStore = document.getElementById('btnLegKindStore');
+      const btnLegKindDelivery = document.getElementById('btnLegKindDelivery');
+      const comboLegInput = document.getElementById('comboLegInput');
+      const btnClearComboLegs = document.getElementById('btnClearComboLegs');
+      const comboLegsTotalLabel = document.getElementById('comboLegsTotalLabel');
+      const comboLegsChips = document.getElementById('comboLegsChips');
+      const comboVerdictBox = document.getElementById('comboVerdictBox');
+      const comboLightDot = document.getElementById('comboLightDot');
+      const comboLightLabel = document.getElementById('comboLightLabel');
+      const comboNetPerKm = document.getElementById('comboNetPerKm');
+      const comboOrderGas = document.getElementById('comboOrderGas');
+      const comboOrderNet = document.getElementById('comboOrderNet');
+      const btnSaveComboOrder = document.getElementById('btnSaveComboOrder');
+      const btnClearComboOrder = document.getElementById('btnClearComboOrder');
+
       const todayOrderCount = document.getElementById('todayOrderCount');
       const lblSelectedDate = document.getElementById('lblSelectedDate');
       const todayOrdersList = document.getElementById('todayOrdersList');
 
-      // Referencias DOM - Pestaña Gasolina
+      // Gasolina
       const lblCurrentGasRate = document.getElementById('lblCurrentGasRate');
       const btnFuelCorriente = document.getElementById('btnFuelCorriente');
       const btnFuelExtra = document.getElementById('btnFuelExtra');
@@ -701,8 +780,14 @@
       const cfgGreenMin = document.getElementById('cfgGreenMin');
       const cfgYellowMin = document.getElementById('cfgYellowMin');
       const btnSaveThresholds = document.getElementById('btnSaveThresholds');
+      const btnReserve1 = document.getElementById('btnReserve1');
+      const btnReserve2 = document.getElementById('btnReserve2');
+      const icoReserve1 = document.getElementById('icoReserve1');
+      const icoReserve2 = document.getElementById('icoReserve2');
+      const lblReserve1 = document.getElementById('lblReserve1');
+      const lblReserve2 = document.getElementById('lblReserve2');
 
-      // Referencias DOM - Pestaña Resumen
+      // Resumen
       const sumToggleDay = document.getElementById('sumToggleDay');
       const sumToggleMonth = document.getElementById('sumToggleMonth');
       const sumPeriodTitle = document.getElementById('sumPeriodTitle');
@@ -724,12 +809,6 @@
       const sumChartSvg = document.getElementById('sumChartSvg');
       const sumChartDetailLabel = document.getElementById('sumChartDetailLabel');
       const sumChartDetailValue = document.getElementById('sumChartDetailValue');
-      const btnReserve1 = document.getElementById('btnReserve1');
-      const btnReserve2 = document.getElementById('btnReserve2');
-      const icoReserve1 = document.getElementById('icoReserve1');
-      const icoReserve2 = document.getElementById('icoReserve2');
-      const lblReserve1 = document.getElementById('lblReserve1');
-      const lblReserve2 = document.getElementById('lblReserve2');
       const barGreen = document.getElementById('barGreen');
       const barYellow = document.getElementById('barYellow');
       const barRed = document.getElementById('barRed');
@@ -744,72 +823,46 @@
       const btnWipeAll = document.getElementById('btnWipeAll');
       const wipeConfirmHint = document.getElementById('wipeConfirmHint');
 
-      // Toast
       const toast = document.getElementById('toast');
       const toastMsg = document.getElementById('toastMsg');
       const toastIcon = document.getElementById('toastIcon');
       let toastTimer = null;
 
-      const copFmt = new Intl.NumberFormat('es-CO', {
-        style: 'currency',
-        currency: 'COP',
-        maximumFractionDigits: 0
-      });
-
-      const numFmt = new Intl.NumberFormat('es-CO', {
-        maximumFractionDigits: 0
-      });
-
-      function formatCOP(val) {
-        return copFmt.format(Math.round(val || 0));
-      }
-
-      function formatPer10Km(ratePerKm) {
-        return `~$${numFmt.format(Math.round(ratePerKm * 10))} / 10 km`;
-      }
-
-      function parseMoney(val) {
+      const copFmt = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+      const numFmt = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
+      const formatCOP = (val) => copFmt.format(Math.round(val || 0));
+      const formatPer10Km = (ratePerKm) => `~$${numFmt.format(Math.round(ratePerKm * 10))} / 10 km`;
+      const parseMoney = (val) => {
         const digits = String(val || '').replace(/\D/g, '');
         return digits ? parseInt(digits, 10) : 0;
-      }
-
-      function formatMoneyInput(val) {
+      };
+      const formatMoneyInput = (val) => {
         const num = parseMoney(val);
         return num > 0 ? numFmt.format(num) : '';
-      }
-
-      function attachMoneyFormatter(inputEl) {
+      };
+      const attachMoneyFormatter = (inputEl) => {
         if (!inputEl) return;
         inputEl.addEventListener('input', () => {
           const digits = inputEl.value.replace(/\D/g, '');
           inputEl.value = digits ? numFmt.format(parseInt(digits, 10)) : '';
         });
-      }
+      };
+      const getTodayISO = () => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      };
+      const roundKm = (val) => Math.round((Number(val) || 0) * 10) / 10;
+      const parseDecimalKm = (raw) => {
+        const cleaned = String(raw || '').trim().replace(',', '.').replace(/[^0-9.]/g, '');
+        if (!cleaned) return 0;
+        const n = Number(cleaned);
+        return Number.isFinite(n) ? n : 0;
+      };
+      const sumComboLegs = () => roundKm(comboLegs.reduce((acc, leg) => acc + (Number(leg && leg.km) || 0), 0));
 
-      function loadJSON(key, fallback) {
-        try {
-          const val = JSON.parse(localStorage.getItem(key));
-          return val !== null && val !== undefined ? val : fallback;
-        } catch {
-          return fallback;
-        }
-      }
-
-      function saveJSON(key, data) {
-        try {
-          localStorage.setItem(key, JSON.stringify(data));
-        } catch (e) {
-          console.warn('No se pudo guardar en localStorage:', e);
-        }
-      }
-
-      function getTodayISO() {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      }
-
-      function showToast(msg, type = 'success') {
-        toastMsg.textContent = msg;
+      function showToast(message, type = 'success') {
+        if (!toast || !toastMsg || !toastIcon) return;
+        toastMsg.textContent = message;
         toastIcon.className = type === 'error'
           ? 'ph-bold ph-warning-circle text-rose-400 text-lg'
           : type === 'info'
@@ -817,38 +870,21 @@
           : 'ph-bold ph-check-circle text-emerald-400 text-lg';
         toast.classList.remove('opacity-0', 'pointer-events-none');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toast.classList.add('opacity-0', 'pointer-events-none');
-        }, 2500);
+        toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 2400);
       }
 
       function triggerSummaryInterstitialIfReady() {
         const now = Date.now();
         if (now - lastInterstitialAt < INTERSTITIAL_COOLDOWN_MS) return;
-        if (typeof window.NetoGoAds?.showInterstitial === 'function') {
-          lastInterstitialAt = now;
-          window.NetoGoAds.showInterstitial('summary_open');
-        }
+        lastInterstitialAt = now;
+        if (window.NetoGoAds?.showInterstitial) window.NetoGoAds.showInterstitial();
       }
 
-      function triggerOrderActionInterstitialIfReady(reason) {
+      function triggerOrderActionInterstitialIfReady() {
         const now = Date.now();
         if (now - lastOrderActionAdAt < ORDER_ACTION_AD_COOLDOWN_MS) return;
-        if (typeof window.NetoGoAds?.showInterstitial === 'function') {
-          lastOrderActionAdAt = now;
-          window.NetoGoAds.showInterstitial(reason || 'order_action');
-        }
-      }
-
-      function setEditingMode(orderId) {
-        editingOrderId = orderId;
-        if (editingOrderId !== null) {
-          btnSaveOrder.innerHTML = '<i class="ph-bold ph-check-circle text-xl"></i> Guardar cambios';
-          btnSaveOrder.className = 'flex-1 bg-sky-600 hover:bg-sky-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition';
-        } else {
-          btnSaveOrder.innerHTML = '<i class="ph-bold ph-plus-circle text-xl"></i> Guardar Pedido';
-          btnSaveOrder.className = 'flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition';
-        }
+        lastOrderActionAdAt = now;
+        if (window.NetoGoAds?.showInterstitial) window.NetoGoAds.showInterstitial();
       }
 
       function evaluateOrder(pay, tip, km) {
@@ -865,6 +901,211 @@
           else light = 'red';
         }
         return { gross, gasCost, net, netPerKm, light };
+      }
+
+      function updateVerdictBox(box, dot, label, netPerKmEl, gasEl, netEl, res, km, idleText) {
+        if (!box || !dot || !label || !netPerKmEl || !gasEl || !netEl) return;
+        gasEl.textContent = formatCOP(res.gasCost);
+        netEl.textContent = formatCOP(res.net);
+        netPerKmEl.textContent = km > 0 ? `${formatCOP(res.netPerKm)} / km` : '$ 0 / km';
+
+        if (res.light === 'green') {
+          box.className = 'rounded-2xl bg-emerald-50 border border-emerald-300 p-3.5 transition-all';
+          dot.className = 'w-3 h-3 rounded-full bg-emerald-600 transition-colors';
+          label.className = 'text-xs font-extrabold uppercase tracking-wider text-emerald-700';
+          label.textContent = 'Rentable';
+          netEl.className = 'font-extrabold text-emerald-700 tabular-nums';
+        } else if (res.light === 'yellow') {
+          box.className = 'rounded-2xl bg-amber-50 border border-amber-300 p-3.5 transition-all';
+          dot.className = 'w-3 h-3 rounded-full bg-amber-500 transition-colors';
+          label.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-700';
+          label.textContent = 'Justo';
+          netEl.className = 'font-extrabold text-amber-700 tabular-nums';
+        } else if (res.light === 'red') {
+          box.className = 'rounded-2xl bg-rose-50 border border-rose-300 p-3.5 transition-all';
+          dot.className = 'w-3 h-3 rounded-full bg-rose-600 transition-colors';
+          label.className = 'text-xs font-extrabold uppercase tracking-wider text-rose-700';
+          label.textContent = 'No rentable';
+          netEl.className = 'font-extrabold text-rose-700 tabular-nums';
+        } else {
+          box.className = 'rounded-2xl bg-white border border-slate-200 p-3.5 transition-all';
+          dot.className = 'w-3 h-3 rounded-full bg-slate-300 transition-colors';
+          label.className = 'text-xs font-extrabold uppercase tracking-wider text-slate-500';
+          label.textContent = idleText;
+          netEl.className = 'font-extrabold text-slate-900 tabular-nums';
+        }
+      }
+
+      function updateLiveEvaluator() {
+        const qPay = Math.max(0, parseMoney(orderPay ? orderPay.value : 0));
+        const qTip = Math.max(0, parseMoney(orderTip ? orderTip.value : 0));
+        const qKm = Math.max(0, Number(orderKm ? orderKm.value : 0) || 0);
+        updateVerdictBox(liveVerdictBox, liveLightDot, liveLightLabel, liveNetPerKm, liveOrderGas, liveOrderNet, evaluateOrder(qPay, qTip, qKm), qKm, 'Ingresa pago y km');
+
+        const cPay = Math.max(0, parseMoney(comboPay ? comboPay.value : 0));
+        const cTip = Math.max(0, parseMoney(comboTip ? comboTip.value : 0));
+        const cKm = sumComboLegs();
+        updateVerdictBox(comboVerdictBox, comboLightDot, comboLightLabel, comboNetPerKm, comboOrderGas, comboOrderNet, evaluateOrder(cPay, cTip, cKm), cKm, 'Ingresa pago y tramos');
+      }
+
+      function setEditingMode(id) {
+        editingOrderId = id;
+        const label = id !== null
+          ? '<i class="ph-bold ph-check-circle text-xl"></i> Guardar cambios'
+          : '<i class="ph-bold ph-plus-circle text-xl"></i> Guardar Pedido';
+        const cls = id !== null
+          ? 'flex-1 bg-sky-600 hover:bg-sky-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition'
+          : 'flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold py-3.5 rounded-2xl shadow-sm flex items-center justify-center gap-2 text-sm transition';
+        if (btnSaveOrder) { btnSaveOrder.innerHTML = label; btnSaveOrder.className = cls; }
+        if (btnSaveComboOrder) { btnSaveComboOrder.innerHTML = label; btnSaveComboOrder.className = cls; }
+      }
+
+      function formatOrderRouteLabel(stopCount, multiStore, storeCount = 1) {
+        const count = Math.min(5, Math.max(1, Number(stopCount) || 1));
+        const stores = Math.min(5, Math.max(1, Number(storeCount) || (multiStore ? 2 : 1)));
+        if (count === 1 && stores === 1 && !multiStore) return '1 pedido';
+        return `${count} ${count === 1 ? 'pedido' : 'pedidos'} · ${stores} ${stores === 1 ? 'tienda' : 'tiendas'}`;
+      }
+
+      function renderLegKindButtons() {
+        if (!btnLegKindStore || !btnLegKindDelivery) return;
+        btnLegKindStore.style.setProperty('--flash-color', 'rgba(2, 132, 199, 0.55)');
+        btnLegKindDelivery.style.setProperty('--flash-color', 'rgba(5, 150, 105, 0.55)');
+        btnLegKindStore.className = 'flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-sky-600 bg-sky-50 hover:bg-sky-100 text-sky-800 transition';
+        btnLegKindDelivery.className = 'flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition';
+      }
+      function pulseButtonFlash(btn) {
+        if (!btn) return;
+        btn.classList.remove('leg-btn-flash');
+        void btn.offsetWidth;
+        btn.classList.add('leg-btn-flash');
+        setTimeout(() => btn.classList.remove('leg-btn-flash'), 240);
+      }
+
+      function renderOrderTypeSelector() {
+        document.querySelectorAll('.order-count-btn').forEach(btn => {
+          const active = Number(btn.getAttribute('data-order-count')) === orderStopCount;
+          btn.className = active
+            ? 'order-count-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition'
+            : 'order-count-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition';
+        });
+        document.querySelectorAll('.store-count-btn').forEach(btn => {
+          const active = Number(btn.getAttribute('data-store-count')) === orderStoreCount;
+          btn.className = active
+            ? 'store-count-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-sky-600 text-white shadow-sm transition'
+            : 'store-count-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition';
+        });
+        if (orderRouteHint) {
+          orderRouteHint.textContent = formatOrderRouteLabel(orderStopCount, orderMultiStore, orderStoreCount);
+        }
+      }
+
+      function renderComboLegs() {
+        const total = sumComboLegs();
+        if (comboLegsTotalLabel) {
+          comboLegsTotalLabel.textContent = `${total.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
+        }
+        renderLegKindButtons();
+        if (!comboLegsChips) return;
+        let storeIdx = 0;
+        let deliveryIdx = 0;
+        comboLegsChips.innerHTML = comboLegs.map((leg, idx) => {
+          const isStore = leg.kind === 'store';
+          if (isStore) storeIdx++;
+          else deliveryIdx++;
+          const tag = isStore ? `Tienda ${storeIdx}` : `Entrega ${deliveryIdx}`;
+          const cls = isStore
+            ? 'bg-sky-50 border-sky-200 text-sky-800'
+            : 'bg-emerald-50 border-emerald-200 text-emerald-800';
+          return `
+            <button type="button" data-remove-leg="${idx}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 transition ${cls}" title="Quitar tramo">
+              <span>${tag}: ${leg.km} km</span>
+              <i class="ph-bold ph-x text-[9px]"></i>
+            </button>
+          `;
+        }).join('');
+
+        comboLegsChips.querySelectorAll('[data-remove-leg]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-remove-leg'));
+            if (idx < 0 || idx >= comboLegs.length) return;
+            comboLegs.splice(idx, 1);
+            syncOrderKmFromLegs();
+          });
+        });
+      }
+
+      function syncOrderKmFromLegs() {
+        renderComboLegs();
+        if (comboLegs.length > 0) {
+          const storeLegs = comboLegs.filter(l => l.kind === 'store').length;
+          const deliveryLegs = comboLegs.filter(l => l.kind === 'delivery').length;
+          if (storeLegs > 0) {
+            orderStoreCount = Math.min(5, storeLegs);
+            orderMultiStore = orderStoreCount > 1;
+          }
+          if (deliveryLegs > 0) {
+            orderStopCount = Math.min(5, deliveryLegs);
+          }
+          renderOrderTypeSelector();
+          if (orderKm) orderKm.value = String(sumComboLegs());
+        } else if (orderKm) {
+          orderKm.value = '';
+        }
+        updateLiveEvaluator();
+      }
+
+      function resetComboState(clearKmField = true) {
+        orderStopCount = 1;
+        orderStoreCount = 1;
+        orderMultiStore = false;
+        comboLegKind = 'store';
+        comboLegs = [];
+        if (comboPay) comboPay.value = '';
+        if (comboTip) comboTip.value = '';
+        if (comboLegInput) comboLegInput.value = '';
+        if (clearKmField && orderKm) orderKm.value = '';
+        renderComboLegs();
+        renderOrderTypeSelector();
+        updateLiveEvaluator();
+      }
+
+      function updateCarouselDots(idx) {
+        if (dotQuick) {
+          dotQuick.className = idx === 0
+            ? 'h-2 w-6 rounded-full bg-emerald-600 transition-all'
+            : 'h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all';
+        }
+        if (dotCombo) {
+          dotCombo.className = idx === 1
+            ? 'h-2 w-6 rounded-full bg-emerald-600 transition-all'
+            : 'h-2 w-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all';
+        }
+      }
+
+      function goToSlide(idx) {
+        if (!evaluatorCarousel) return;
+        const target = idx === 1 ? slideCombo : slideQuick;
+        if (target) evaluatorCarousel.scrollTo({ left: target.offsetLeft, behavior: 'smooth' });
+      }
+
+      if (dotQuick) dotQuick.addEventListener('click', () => goToSlide(0));
+      if (dotCombo) dotCombo.addEventListener('click', () => goToSlide(1));
+
+      if (evaluatorCarousel) {
+        evaluatorCarousel.addEventListener('scroll', () => {
+          const w = evaluatorCarousel.clientWidth || 1;
+          const nextSlide = evaluatorCarousel.scrollLeft > w * 0.45 ? 1 : 0;
+          if (nextSlide !== activeSlide) {
+            const prevSlide = activeSlide;
+            activeSlide = nextSlide;
+            updateCarouselDots(activeSlide);
+            // Regla estricta: si vuelve de Combo (1) a Rápido (0), borrar todo en Combo
+            if (prevSlide === 1 && activeSlide === 0 && editingOrderId === null) {
+              resetComboState(true);
+            }
+          }
+        }, { passive: true });
       }
 
       function recalculateOrdersWithCurrentRules() {
@@ -885,88 +1126,158 @@
             o.light !== res.light
           ) {
             changed = true;
-            return {
-              ...o,
-              pay,
-              tip,
-              gross: res.gross,
-              km,
-              gasCostPerKm: config.gasCostPerKm,
-              fuelType: config.fuelType,
-              gasCost: res.gasCost,
-              net: res.net,
-              netPerKm: res.netPerKm,
-              light: res.light
-            };
+            return { ...o, pay, tip, gross: res.gross, km, gasCostPerKm: config.gasCostPerKm, fuelType: config.fuelType, gasCost: res.gasCost, net: res.net, netPerKm: res.netPerKm, light: res.light };
           }
           return o;
         });
-        if (changed) {
-          saveJSON(STORAGE_ORDERS, orders);
-        }
+        if (changed) saveJSON(STORAGE_ORDERS, orders);
       }
 
-      function updateLiveEvaluator() {
-        const pay = Math.max(0, parseMoney(orderPay.value));
-        const tip = Math.max(0, parseMoney(orderTip.value));
-        const km = Math.max(0, Number(orderKm.value) || 0);
+      function saveOrderFromMode(mode) {
+        const isCombo = mode === 'combo';
+        const pay = Math.max(0, parseMoney(isCombo ? (comboPay ? comboPay.value : 0) : (orderPay ? orderPay.value : 0)));
+        const tip = Math.max(0, parseMoney(isCombo ? (comboTip ? comboTip.value : 0) : (orderTip ? orderTip.value : 0)));
+        const km = isCombo ? sumComboLegs() : Math.max(0, Number(orderKm ? orderKm.value : 0) || 0);
+
+        if (pay <= 0 && tip <= 0) {
+          showToast('Ingresa el pago del pedido', 'error');
+          if (isCombo && comboPay) comboPay.focus();
+          else if (orderPay) orderPay.focus();
+          return;
+        }
+        if (km <= 0) {
+          showToast(isCombo ? 'Agrega al menos un tramo en km' : 'Ingresa los km totales del pedido', 'error');
+          if (isCombo && comboLegInput) comboLegInput.focus();
+          else if (orderKm) orderKm.focus();
+          return;
+        }
+
         const res = evaluateOrder(pay, tip, km);
+        const stopCount = isCombo ? orderStopCount : 1;
+        const storeCount = isCombo ? orderStoreCount : 1;
+        const multiStore = isCombo ? orderMultiStore : false;
 
-        liveOrderGas.textContent = formatCOP(res.gasCost);
-        liveOrderNet.textContent = formatCOP(res.net);
-        liveNetPerKm.textContent = km > 0 ? `${formatCOP(res.netPerKm)} / km` : '$ 0 / km';
-
-        if (res.light === 'green') {
-          liveVerdictBox.className = 'rounded-2xl bg-emerald-50 border border-emerald-300 p-3.5 transition-all';
-          liveLightDot.className = 'w-3 h-3 rounded-full bg-emerald-600 transition-colors';
-          liveLightLabel.className = 'text-xs font-extrabold uppercase tracking-wider text-emerald-700';
-          liveLightLabel.textContent = 'Rentable';
-          liveOrderNet.className = 'font-extrabold text-emerald-700 tabular-nums';
-        } else if (res.light === 'yellow') {
-          liveVerdictBox.className = 'rounded-2xl bg-amber-50 border border-amber-300 p-3.5 transition-all';
-          liveLightDot.className = 'w-3 h-3 rounded-full bg-amber-500 transition-colors';
-          liveLightLabel.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-700';
-          liveLightLabel.textContent = 'Justo';
-          liveOrderNet.className = 'font-extrabold text-amber-700 tabular-nums';
-        } else if (res.light === 'red') {
-          liveVerdictBox.className = 'rounded-2xl bg-rose-50 border border-rose-300 p-3.5 transition-all';
-          liveLightDot.className = 'w-3 h-3 rounded-full bg-rose-600 transition-colors';
-          liveLightLabel.className = 'text-xs font-extrabold uppercase tracking-wider text-rose-700';
-          liveLightLabel.textContent = 'No rentable';
-          liveOrderNet.className = 'font-extrabold text-rose-700 tabular-nums';
-        } else {
-          liveVerdictBox.className = 'rounded-2xl bg-white border border-slate-200 p-3.5 transition-all';
-          liveLightDot.className = 'w-3 h-3 rounded-full bg-slate-300 transition-colors';
-          liveLightLabel.className = 'text-xs font-extrabold uppercase tracking-wider text-slate-500';
-          liveLightLabel.textContent = 'Ingresa pago y km';
-          liveOrderNet.className = 'font-extrabold text-slate-900 tabular-nums';
+        if (editingOrderId !== null) {
+          const idx = orders.findIndex(x => x.id === editingOrderId);
+          if (idx !== -1) {
+            orders[idx] = { ...orders[idx], pay, tip, gross: res.gross, km, stopCount, storeCount, multiStore, gasCostPerKm: config.gasCostPerKm, fuelType: config.fuelType, gasCost: res.gasCost, net: res.net, netPerKm: res.netPerKm, light: res.light };
+            saveJSON(STORAGE_ORDERS, orders);
+            if (orderPay) orderPay.value = '';
+            if (orderTip) orderTip.value = '';
+            resetComboState(true);
+            setEditingMode(null);
+            updateLiveEvaluator();
+            renderOrdersTab();
+            renderSummaryTab();
+            showToast('Pedido actualizado');
+            triggerOrderActionInterstitialIfReady();
+            return;
+          }
+          setEditingMode(null);
         }
+
+        orders.push({ id: Date.now(), date: getTodayISO(), pay, tip, gross: res.gross, km, stopCount, storeCount, multiStore, gasCostPerKm: config.gasCostPerKm, fuelType: config.fuelType, gasCost: res.gasCost, net: res.net, netPerKm: res.netPerKm, light: res.light });
+        saveJSON(STORAGE_ORDERS, orders);
+        if (orderPay) orderPay.value = '';
+        if (orderTip) orderTip.value = '';
+        resetComboState(true);
+        updateLiveEvaluator();
+        renderOrdersTab();
+        renderSummaryTab();
+        showToast('Pedido guardado');
       }
+
+      if (btnSaveOrder) btnSaveOrder.addEventListener('click', () => saveOrderFromMode('quick'));
+      if (btnSaveComboOrder) btnSaveComboOrder.addEventListener('click', () => saveOrderFromMode('combo'));
+
+      if (btnClearOrder) {
+        btnClearOrder.addEventListener('click', () => {
+          if (orderPay) orderPay.value = '';
+          if (orderTip) orderTip.value = '';
+          if (orderKm) orderKm.value = '';
+          if (editingOrderId !== null) setEditingMode(null);
+          updateLiveEvaluator();
+        });
+      }
+      if (btnClearComboOrder) {
+        btnClearComboOrder.addEventListener('click', () => {
+          resetComboState(true);
+          if (editingOrderId !== null) setEditingMode(null);
+        });
+      }
+
+      document.querySelectorAll('.order-count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          orderStopCount = Number(btn.getAttribute('data-order-count')) || 1;
+          renderOrderTypeSelector();
+        });
+      });
+      document.querySelectorAll('.store-count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          orderStoreCount = Number(btn.getAttribute('data-store-count')) || 1;
+          orderMultiStore = orderStoreCount > 1;
+          renderOrderTypeSelector();
+        });
+      });
+
+      if (btnLegKindStore) btnLegKindStore.addEventListener('click', () => { comboLegKind = 'store'; renderLegKindButtons(); });
+      if (btnLegKindDelivery) btnLegKindDelivery.addEventListener('click', () => { comboLegKind = 'delivery'; renderLegKindButtons(); });
+
+      function addComboLegFromInput() {
+        if (!comboLegInput) return;
+        const km = roundKm(parseDecimalKm(comboLegInput.value));
+        if (km <= 0) {
+          showToast('Ingresa los km del tramo', 'error');
+          comboLegInput.focus();
+          return;
+        }
+        comboLegs.push({ kind: comboLegKind, km });
+        comboLegInput.value = '';
+        syncOrderKmFromLegs();
+        comboLegInput.focus();
+      }
+      function addComboLegWithKind(kind) {
+        comboLegKind = kind;
+        renderLegKindButtons();
+        pulseButtonFlash(kind === 'store' ? btnLegKindStore : btnLegKindDelivery);
+        addComboLegFromInput();
+      }
+      if (btnLegKindStore) btnLegKindStore.addEventListener('click', () => addComboLegWithKind('store'));
+      if (btnLegKindDelivery) btnLegKindDelivery.addEventListener('click', () => addComboLegWithKind('delivery'));
+      if (comboLegInput) {
+        comboLegInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); addComboLegFromInput(); }
+        });
+      }
+
+      [orderPay, orderTip, comboPay, comboTip, manualGasRate, calAmount, calExtra, cfgGreenMin, cfgYellowMin].forEach(attachMoneyFormatter);
+      [orderPay, orderTip, orderKm, comboPay, comboTip].forEach(el => {
+        if (el) el.addEventListener('input', updateLiveEvaluator);
+      });
 
       function renderOrdersTab() {
         const selectedDate = getTodayISO();
         if (orderDateBadge) orderDateBadge.textContent = selectedDate;
-        lblSelectedDate.textContent = selectedDate;
+        if (lblSelectedDate) lblSelectedDate.textContent = selectedDate;
         const dayOrders = orders.filter(o => o.date === selectedDate);
 
         let gross = 0, gas = 0, net = 0, km = 0, greens = 0;
         dayOrders.forEach(o => {
-          gross += o.gross;
-          gas += o.gasCost;
-          net += o.net;
-          km += o.km;
-          if (o.light === 'green') greens += o.count || 1;
+          gross += o.gross; gas += o.gasCost; net += o.net; km += o.km;
+          if (o.light === 'green') greens++;
         });
 
-        todayNetHero.textContent = formatCOP(net);
-        todayNetHero.className = `text-3xl font-extrabold mt-0.5 tabular-nums ${net < 0 ? 'text-rose-600' : 'text-slate-900'}`;
-        todayGross.textContent = formatCOP(gross);
-        todayGas.textContent = formatCOP(gas);
-        todayKm.textContent = `${km.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
-        const dayCount = dayOrders.reduce((a, o) => a + (o.count || 1), 0);
-        todayGreenPct.textContent = dayCount > 0 ? `${Math.round((greens / dayCount) * 100)}%` : '0%';
-        todayOrderCount.textContent = dayCount;
+        if (todayNetHero) {
+          todayNetHero.textContent = formatCOP(net);
+          todayNetHero.className = `text-3xl font-extrabold mt-0.5 tabular-nums ${net < 0 ? 'text-rose-600' : 'text-slate-900'}`;
+        }
+        if (todayGross) todayGross.textContent = formatCOP(gross);
+        if (todayGas) todayGas.textContent = formatCOP(gas);
+        if (todayKm) todayKm.textContent = `${km.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
+        if (todayGreenPct) todayGreenPct.textContent = dayOrders.length > 0 ? `${Math.round((greens / dayOrders.length) * 100)}%` : '0%';
+        if (todayOrderCount) todayOrderCount.textContent = dayOrders.length;
 
+        if (!todayOrdersList) return;
         if (dayOrders.length === 0) {
           todayOrdersList.innerHTML = `
             <div class="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center">
@@ -984,12 +1295,19 @@
             : o.light === 'yellow'
             ? { text: 'Justo', cls: 'bg-amber-50 text-amber-700 border-amber-200' }
             : { text: 'No rentable', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+          const stopCount = Math.min(5, Math.max(1, Number(o.stopCount) || 1));
+          const storeCount = Math.min(5, Math.max(1, Number(o.storeCount) || (o.multiStore ? 2 : 1)));
+          const isMulti = Boolean(o.multiStore) || storeCount > 1;
+          const routeTag = (stopCount > 1 || isMulti)
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-sky-50 text-sky-700 border-sky-200">${formatOrderRouteLabel(stopCount, isMulti, storeCount)}</span>`
+            : '';
 
           return `
             <div class="animate-fade-in rounded-2xl bg-white border border-slate-200 p-3 flex items-center justify-between gap-2">
               <div class="flex flex-col gap-1 min-w-0">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badge.cls}">${badge.text}</span>
+                  ${routeTag}
                   <span class="text-[11px] font-semibold text-sky-700 tabular-nums">${o.km} km</span>
                   <span class="text-[11px] text-slate-500 tabular-nums">${formatCOP(o.netPerKm)}/km</span>
                 </div>
@@ -1015,13 +1333,26 @@
             const id = Number(btn.getAttribute('data-edit-id'));
             const target = orders.find(x => x.id === id);
             if (!target) return;
-            orderPay.value = formatMoneyInput(target.pay);
-            orderTip.value = formatMoneyInput(target.tip);
-            orderKm.value = target.km || '';
+            const isComboOrder = (Number(target.stopCount) || 1) > 1 || (Number(target.storeCount) || 1) > 1 || Boolean(target.multiStore);
             setEditingMode(id);
+            if (isComboOrder) {
+              orderStopCount = Math.min(5, Math.max(1, Number(target.stopCount) || 1));
+              orderStoreCount = Math.min(5, Math.max(1, Number(target.storeCount) || (target.multiStore ? 2 : 1)));
+              orderMultiStore = Boolean(target.multiStore) || orderStoreCount > 1;
+              if (comboPay) comboPay.value = formatMoneyInput(target.pay);
+              if (comboTip) comboTip.value = formatMoneyInput(target.tip);
+              comboLegs = target.km > 0 ? [{ kind: 'delivery', km: roundKm(target.km) }] : [];
+              renderComboLegs();
+              renderOrderTypeSelector();
+              goToSlide(1);
+            } else {
+              if (orderPay) orderPay.value = formatMoneyInput(target.pay);
+              if (orderTip) orderTip.value = formatMoneyInput(target.tip);
+              if (orderKm) orderKm.value = target.km || '';
+              goToSlide(0);
+            }
             updateLiveEvaluator();
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            orderPay.focus();
             showToast('Editando pedido...', 'info');
           });
         });
@@ -1030,18 +1361,18 @@
           btn.addEventListener('click', () => {
             const id = Number(btn.getAttribute('data-del-id'));
             if (editingOrderId === id) {
-              orderPay.value = '';
-              orderTip.value = '';
-              orderKm.value = '';
+              if (orderPay) orderPay.value = '';
+              if (orderTip) orderTip.value = '';
+              if (orderKm) orderKm.value = '';
+              resetComboState(true);
               setEditingMode(null);
-              updateLiveEvaluator();
             }
             orders = orders.filter(x => x.id !== id);
             saveJSON(STORAGE_ORDERS, orders);
             renderOrdersTab();
             renderSummaryTab();
             showToast('Pedido eliminado', 'info');
-            triggerOrderActionInterstitialIfReady('order_delete');
+            triggerOrderActionInterstitialIfReady();
           });
         });
       }
@@ -1052,92 +1383,75 @@
         config.gasCostPerKm = effectiveRate;
         const displayFuel = fuel === 'Personalizado' ? 'Calibrada' : fuel;
 
-        lblGasPill.textContent = `${formatPer10Km(effectiveRate)} · ${displayFuel}`;
-        lblCurrentGasRate.textContent = `${formatPer10Km(effectiveRate)} (${displayFuel})`;
-        manualGasRate.value = formatMoneyInput(Math.round(config.baseGasCostPerKm));
-        extraFactorInput.value = Number(config.extraFactor).toFixed(2);
-        cfgGreenMin.value = formatMoneyInput(config.greenMin);
-        cfgYellowMin.value = formatMoneyInput(config.yellowMin);
+        if (lblGasPill) lblGasPill.textContent = `${formatPer10Km(effectiveRate)} · ${displayFuel}`;
+        if (lblCurrentGasRate) lblCurrentGasRate.textContent = `${formatPer10Km(effectiveRate)} (${displayFuel})`;
+        if (manualGasRate) manualGasRate.value = formatMoneyInput(Math.round(config.baseGasCostPerKm));
+        if (extraFactorInput) extraFactorInput.value = Number(config.extraFactor).toFixed(2);
+        if (cfgGreenMin) cfgGreenMin.value = formatMoneyInput(config.greenMin);
+        if (cfgYellowMin) cfgYellowMin.value = formatMoneyInput(config.yellowMin);
 
         const tabBase = 'py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition';
-        btnFuelCorriente.className = fuel === 'Corriente'
-          ? `${tabBase} bg-emerald-600 text-white shadow-sm`
-          : `${tabBase} text-slate-600 hover:text-slate-900`;
-        btnFuelExtra.className = fuel === 'Extra'
-          ? `${tabBase} bg-amber-500 text-white shadow-sm`
-          : `${tabBase} text-slate-600 hover:text-slate-900`;
-        btnFuelCustom.className = fuel === 'Personalizado'
-          ? `${tabBase} bg-sky-600 text-white shadow-sm`
-          : `${tabBase} text-slate-600 hover:text-slate-900`;
+        if (btnFuelCorriente) btnFuelCorriente.className = fuel === 'Corriente' ? `${tabBase} bg-emerald-600 text-white shadow-sm` : `${tabBase} text-slate-600 hover:text-slate-900`;
+        if (btnFuelExtra) btnFuelExtra.className = fuel === 'Extra' ? `${tabBase} bg-amber-500 text-white shadow-sm` : `${tabBase} text-slate-600 hover:text-slate-900`;
+        if (btnFuelCustom) btnFuelCustom.className = fuel === 'Personalizado' ? `${tabBase} bg-sky-600 text-white shadow-sm` : `${tabBase} text-slate-600 hover:text-slate-900`;
 
-        if (fuel === 'Extra') {
-          extraFactorBox.classList.remove('hidden');
-          extraFactorBox.classList.add('flex');
-          fuelModeHint.innerHTML = `Base <strong class="text-slate-800">${formatPer10Km(config.baseGasCostPerKm)}</strong> × <strong class="text-amber-700">${Number(config.extraFactor).toFixed(2)}x</strong> = <strong class="text-amber-700">${formatPer10Km(effectiveRate)}</strong>.`;
-        } else if (fuel === 'Personalizado') {
-          extraFactorBox.classList.add('hidden');
-          extraFactorBox.classList.remove('flex');
-          fuelModeHint.innerHTML = `Usando exactamente tu <strong class="text-sky-700">calibración (${formatPer10Km(effectiveRate)})</strong> sin multiplicador.`;
-        } else {
-          extraFactorBox.classList.add('hidden');
-          extraFactorBox.classList.remove('flex');
-          fuelModeHint.innerHTML = `Base <strong class="text-emerald-700">1.0x</strong>. Usa el valor aproximado de Corriente según tu cilindraje o tu valor manual.`;
+        if (extraFactorBox && fuelModeHint) {
+          if (fuel === 'Extra') {
+            extraFactorBox.classList.remove('hidden'); extraFactorBox.classList.add('flex');
+            fuelModeHint.innerHTML = `Base <strong class="text-slate-800">${formatPer10Km(config.baseGasCostPerKm)}</strong> × <strong class="text-amber-700">${Number(config.extraFactor).toFixed(2)}x</strong> = <strong class="text-amber-700">${formatPer10Km(effectiveRate)}</strong>.`;
+          } else if (fuel === 'Personalizado') {
+            extraFactorBox.classList.add('hidden'); extraFactorBox.classList.remove('flex');
+            fuelModeHint.innerHTML = `Usando exactamente tu <strong class="text-sky-700">calibración (${formatPer10Km(effectiveRate)})</strong> sin multiplicador.`;
+          } else {
+            extraFactorBox.classList.add('hidden'); extraFactorBox.classList.remove('flex');
+            fuelModeHint.innerHTML = `Base <strong class="text-emerald-700">1.0x</strong>. Usa el valor aproximado de Corriente según tu cilindraje o tu valor manual.`;
+          }
         }
 
         const mult = fuel === 'Extra' ? config.extraFactor : 1;
-        presetLabel125.textContent = formatPer10Km(BASE_PRESETS['125'] * mult);
-        presetLabel160.textContent = formatPer10Km(BASE_PRESETS['160'] * mult);
-        presetLabel200.textContent = formatPer10Km(BASE_PRESETS['200'] * mult);
+        if (presetLabel125) presetLabel125.textContent = formatPer10Km(BASE_PRESETS['125'] * mult);
+        if (presetLabel160) presetLabel160.textContent = formatPer10Km(BASE_PRESETS['160'] * mult);
+        if (presetLabel200) presetLabel200.textContent = formatPer10Km(BASE_PRESETS['200'] * mult);
 
         document.querySelectorAll('.preset-btn').forEach(btn => {
-          const cc = btn.getAttribute('data-cc');
-          const val = BASE_PRESETS[cc];
-          if (val === Math.round(config.baseGasCostPerKm) && fuel !== 'Personalizado') {
-            btn.className = 'preset-btn py-3 px-1.5 rounded-2xl bg-emerald-50 border border-emerald-500 text-center transition active:scale-95';
-          } else {
-            btn.className = 'preset-btn py-3 px-1.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-center transition active:scale-95';
-          }
+          const val = BASE_PRESETS[btn.getAttribute('data-cc')];
+          btn.className = (val === Math.round(config.baseGasCostPerKm) && fuel !== 'Personalizado')
+            ? 'preset-btn py-3 px-1.5 rounded-2xl bg-emerald-50 border border-emerald-500 text-center transition active:scale-95'
+            : 'preset-btn py-3 px-1.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-center transition active:scale-95';
         });
 
-        if (calSelectedFuel === 'Corriente') {
-          btnCalFuelCorriente.className = 'py-2 rounded-xl text-xs font-bold border border-emerald-600 bg-emerald-50 text-emerald-800 transition';
-          btnCalFuelExtra.className = 'py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-600 hover:text-slate-900 transition';
-        } else {
-          btnCalFuelExtra.className = 'py-2 rounded-xl text-xs font-bold border border-amber-500 bg-amber-50 text-amber-800 transition';
-          btnCalFuelCorriente.className = 'py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-600 hover:text-slate-900 transition';
+        if (btnCalFuelCorriente && btnCalFuelExtra) {
+          if (calSelectedFuel === 'Corriente') {
+            btnCalFuelCorriente.className = 'py-2 rounded-xl text-xs font-bold border border-emerald-600 bg-emerald-50 text-emerald-800 transition';
+            btnCalFuelExtra.className = 'py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-600 hover:text-slate-900 transition';
+          } else {
+            btnCalFuelExtra.className = 'py-2 rounded-xl text-xs font-bold border border-amber-500 bg-amber-50 text-amber-800 transition';
+            btnCalFuelCorriente.className = 'py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-600 hover:text-slate-900 transition';
+          }
         }
 
         if (calibration.active) {
-          calAmount.value = formatMoneyInput(calibration.amount);
-          calStartKm.value = calibration.startKm;
-          badgeStep1.textContent = `Guardado (${calibration.fuelType || fuel})`;
-          badgeStep1.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
-          step2Card.classList.remove('opacity-65');
-          step2Card.className = 'rounded-2xl bg-white border border-emerald-300 p-3.5 flex flex-col gap-2.5 transition';
-          badgeStep2.textContent = 'Listo para completar';
-          badgeStep2.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
-          calExtra.disabled = false;
-          btnAddExtra.disabled = false;
-          lblExtra.textContent = calibration.extra ? `Extra anotado: ${formatCOP(calibration.extra)}` : '';
-          calEndKm.disabled = false;
-          btnCalcStep2.disabled = false;
-          btnResetCalibration.classList.remove('hidden');
+          if (calAmount) calAmount.value = formatMoneyInput(calibration.amount);
+          if (calStartKm) calStartKm.value = calibration.startKm;
+          if (badgeStep1) { badgeStep1.textContent = `Guardado (${calibration.fuelType || fuel})`; badgeStep1.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'; }
+          if (step2Card) step2Card.className = 'rounded-2xl bg-white border border-emerald-300 p-3.5 flex flex-col gap-2.5 transition';
+          if (badgeStep2) { badgeStep2.textContent = 'Listo para completar'; badgeStep2.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800'; }
+          if (calExtra) calExtra.disabled = false;
+          if (btnAddExtra) btnAddExtra.disabled = false;
+          if (lblExtra) lblExtra.textContent = calibration.extra ? `Extra anotado: ${formatCOP(calibration.extra)}` : '';
+          if (calEndKm) calEndKm.disabled = false;
+          if (btnCalcStep2) btnCalcStep2.disabled = false;
+          if (btnResetCalibration) btnResetCalibration.classList.remove('hidden');
         } else {
-          badgeStep1.textContent = 'Pendiente';
-          badgeStep1.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
-          step2Card.className = 'rounded-2xl bg-white/80 border border-slate-200 p-3.5 flex flex-col gap-2.5 opacity-65 transition';
-          badgeStep2.textContent = 'Bloqueado';
-          badgeStep2.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
-          calExtra.disabled = true;
-          btnAddExtra.disabled = true;
-          calExtra.value = '';
-          calExtra.classList.add('hidden');
-          btnAddExtra.textContent = '+ Eché más';
-          lblExtra.textContent = '';
-          calEndKm.disabled = true;
-          calEndKm.value = '';
-          btnCalcStep2.disabled = true;
-          btnResetCalibration.classList.add('hidden');
+          if (badgeStep1) { badgeStep1.textContent = 'Pendiente'; badgeStep1.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600'; }
+          if (step2Card) step2Card.className = 'rounded-2xl bg-white/80 border border-slate-200 p-3.5 flex flex-col gap-2.5 opacity-65 transition';
+          if (badgeStep2) { badgeStep2.textContent = 'Bloqueado'; badgeStep2.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500'; }
+          if (calExtra) { calExtra.disabled = true; calExtra.value = ''; calExtra.classList.add('hidden'); }
+          if (btnAddExtra) { btnAddExtra.disabled = true; btnAddExtra.textContent = '+ Eché más'; }
+          if (lblExtra) lblExtra.textContent = '';
+          if (calEndKm) { calEndKm.disabled = true; calEndKm.value = ''; }
+          if (btnCalcStep2) btnCalcStep2.disabled = true;
+          if (btnResetCalibration) btnResetCalibration.classList.add('hidden');
         }
         syncReserve();
       }
@@ -1158,32 +1472,16 @@
       }
 
       function syncReserve() {
-        if (calibration.active) {
-          reserve1Confirmed = true;
-        } else {
-          reserve2Confirmed = false;
-        }
+        if (calibration.active) reserve1Confirmed = true;
+        else reserve2Confirmed = false;
         renderReserveButton(btnReserve1, icoReserve1, lblReserve1, reserve1Confirmed, calibration.active);
         renderReserveButton(btnReserve2, icoReserve2, lblReserve2, reserve2Confirmed, !calibration.active);
-        calStartKm.disabled = calibration.active || !reserve1Confirmed;
-        calEndKm.disabled = !calibration.active || !reserve2Confirmed;
+        if (calStartKm) calStartKm.disabled = calibration.active || !reserve1Confirmed;
+        if (calEndKm) calEndKm.disabled = !calibration.active || !reserve2Confirmed;
       }
 
-      if (btnReserve1) {
-        btnReserve1.addEventListener('click', () => {
-          if (calibration.active) return;
-          reserve1Confirmed = !reserve1Confirmed;
-          syncReserve();
-        });
-      }
-
-      if (btnReserve2) {
-        btnReserve2.addEventListener('click', () => {
-          if (!calibration.active) return;
-          reserve2Confirmed = !reserve2Confirmed;
-          syncReserve();
-        });
-      }
+      if (btnReserve1) btnReserve1.addEventListener('click', () => { if (!calibration.active) { reserve1Confirmed = !reserve1Confirmed; syncReserve(); } });
+      if (btnReserve2) btnReserve2.addEventListener('click', () => { if (calibration.active) { reserve2Confirmed = !reserve2Confirmed; syncReserve(); } });
 
       function renderCalendarPopover() {
         if (!calendarPopover || !calDaysGrid || !calMonthLabel) return;
@@ -1191,47 +1489,28 @@
         const month = calendarCursor.getMonth();
         const monthNames = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
         calMonthLabel.textContent = `${monthNames[month]} ${year}`;
-
         const daysWithOrders = new Set(orders.map(o => o.date));
         const firstDay = new Date(year, month, 1);
-        const startOffset = (firstDay.getDay() + 6) % 7; // Lunes = 0
+        const startOffset = (firstDay.getDay() + 6) % 7;
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const todayISO = getTodayISO();
 
-        let html = '';
-        for (let i = 0; i < startOffset; i++) {
-          html += '<span></span>';
-        }
+        let html = '<span></span>'.repeat(startOffset);
         for (let d = 1; d <= daysInMonth; d++) {
           const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           const isSelected = selectedSummaryDate === iso;
           const isToday = iso === todayISO;
           const hasOrders = daysWithOrders.has(iso);
           const isFuture = iso > todayISO;
-
           let cls = 'h-8 rounded-xl text-xs font-bold flex flex-col items-center justify-center relative transition ';
-          if (isFuture) {
-            cls += 'text-slate-300 cursor-not-allowed';
-          } else if (isSelected) {
-            cls += 'bg-sky-600 text-white shadow-sm';
-          } else if (isToday) {
-            cls += 'bg-emerald-50 text-emerald-700 border border-emerald-300';
-          } else {
-            cls += 'text-slate-700 hover:bg-slate-100';
-          }
-
-          const dot = hasOrders
-            ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-600'} mt-0.5"></span>`
-            : '';
-
+          cls += isFuture ? 'text-slate-300 cursor-not-allowed' : isSelected ? 'bg-sky-600 text-white shadow-sm' : isToday ? 'bg-emerald-50 text-emerald-700 border border-emerald-300' : 'text-slate-700 hover:bg-slate-100';
+          const dot = hasOrders ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-600'} mt-0.5"></span>` : '';
           html += `<button type="button" data-cal-date="${iso}" ${isFuture ? 'disabled' : ''} class="${cls}">${d}${dot}</button>`;
         }
-
         calDaysGrid.innerHTML = html;
         calDaysGrid.querySelectorAll('[data-cal-date]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const dateVal = btn.getAttribute('data-cal-date');
-            selectedSummaryDate = dateVal;
+            selectedSummaryDate = btn.getAttribute('data-cal-date');
             selectedChartIndex = -1;
             calendarOpen = false;
             calendarPopover.classList.add('hidden');
@@ -1241,78 +1520,47 @@
         });
       }
 
-      function escapeSVG(str) {
-        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      }
+      const escapeSVG = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
       function renderSummaryChart(points, title, hint) {
         if (!sumChartSvg) return;
-        sumChartTitle.textContent = title;
-        sumChartHint.textContent = hint;
+        if (sumChartTitle) sumChartTitle.textContent = title;
+        if (sumChartHint) sumChartHint.textContent = hint;
 
         if (!points || points.length === 0) {
           sumChartSvg.innerHTML = `
             <line x1="28" y1="64" x2="308" y2="64" stroke="#cbd5e1" stroke-dasharray="4 4" stroke-width="1" />
             <text x="168" y="68" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">Sin datos para graficar</text>
           `;
-          sumChartDetailLabel.textContent = 'Sin registros';
-          sumChartDetailValue.textContent = '$ 0';
-          sumChartDetailValue.className = 'font-extrabold text-slate-500 tabular-nums';
+          if (sumChartDetailLabel) sumChartDetailLabel.textContent = 'Sin registros';
+          if (sumChartDetailValue) { sumChartDetailValue.textContent = '$ 0'; sumChartDetailValue.className = 'font-extrabold text-slate-500 tabular-nums'; }
           return;
         }
 
-        if (selectedChartIndex < 0 || selectedChartIndex >= points.length) {
-          selectedChartIndex = points.length - 1;
-        }
-
-        const W = 320, H = 128;
-        const padL = 34, padR = 12, padT = 14, padB = 24;
-        const plotW = W - padL - padR;
-        const plotH = H - padT - padB;
-
+        if (selectedChartIndex < 0 || selectedChartIndex >= points.length) selectedChartIndex = points.length - 1;
+        const W = 320, H = 128, padL = 34, padR = 12, padT = 14, padB = 24;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
         const vals = points.map(p => p.value);
-        let minV = Math.min(0, ...vals);
-        let maxV = Math.max(0, ...vals);
-        if (minV === maxV) {
-          minV = 0;
-          maxV = 10000;
-        }
+        let minV = Math.min(0, ...vals), maxV = Math.max(0, ...vals);
+        if (minV === maxV) { minV = 0; maxV = 10000; }
 
         const yFor = (v) => padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
-        const xFor = (i) => points.length === 1
-          ? padL + plotW / 2
-          : padL + (i / (points.length - 1)) * plotW;
-
+        const xFor = (i) => points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW;
         const coords = points.map((p, i) => ({ x: xFor(i), y: yFor(p.value), ...p }));
-        const zeroY = yFor(0);
 
         const gridLines = [0, 0.5, 1].map(t => {
-          const v = minV + (maxV - minV) * t;
-          const y = padT + plotH - t * plotH;
+          const v = minV + (maxV - minV) * t, y = padT + plotH - t * plotH;
           const kLabel = Math.abs(v) >= 1000 ? `$${Math.round(v / 1000)}k` : `$${Math.round(v)}`;
-          return `
-            <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1" />
-            <text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="8.5" font-weight="600">${kLabel}</text>
-          `;
+          return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1" /><text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="8.5" font-weight="600">${kLabel}</text>`;
         }).join('');
 
-        const zeroLine = minV < 0 && maxV > 0
-          ? `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="#94a3b8" stroke-width="1" />`
-          : '';
+        const zeroLine = minV < 0 && maxV > 0 ? `<line x1="${padL}" y1="${yFor(0).toFixed(1)}" x2="${W - padR}" y2="${yFor(0).toFixed(1)}" stroke="#94a3b8" stroke-width="1" />` : '';
+        const segments = coords.slice(1).map((curr, idx) => {
+          const prev = coords[idx];
+          return `<line x1="${prev.x.toFixed(1)}" y1="${prev.y.toFixed(1)}" x2="${curr.x.toFixed(1)}" y2="${curr.y.toFixed(1)}" stroke="${curr.value < 0 ? '#e11d48' : '#059669'}" stroke-width="2.5" stroke-linecap="round" />`;
+        }).join('');
 
-        const segments = [];
-        for (let i = 1; i < coords.length; i++) {
-          const prev = coords[i - 1];
-          const curr = coords[i];
-          const stroke = curr.value < 0 ? '#e11d48' : '#059669';
-          segments.push(`<line x1="${prev.x.toFixed(1)}" y1="${prev.y.toFixed(1)}" x2="${curr.x.toFixed(1)}" y2="${curr.y.toFixed(1)}" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />`);
-        }
-
-        const firstIdx = 0;
-        const midIdx = Math.floor((coords.length - 1) / 2);
-        const lastIdx = coords.length - 1;
-        const labelIndices = Array.from(new Set([firstIdx, midIdx, lastIdx]));
-
+        const labelIndices = Array.from(new Set([0, Math.floor((coords.length - 1) / 2), coords.length - 1]));
         const xLabels = labelIndices.map(i => {
           const c = coords[i];
           const anchor = i === 0 ? 'start' : i === coords.length - 1 ? 'end' : 'middle';
@@ -1321,20 +1569,16 @@
 
         const dots = coords.map((c, i) => {
           const active = i === selectedChartIndex;
-          const fill = c.value < 0 ? '#e11d48' : '#059669';
-          return `
-            <circle data-pt-idx="${i}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${active ? 5 : 3}" fill="${active ? '#0284c7' : fill}" stroke="#ffffff" stroke-width="1.8" class="cursor-pointer" />
-            <circle data-pt-idx="${i}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="11" fill="transparent" class="cursor-pointer" />
-          `;
+          return `<circle data-pt-idx="${i}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${active ? 5 : 3}" fill="${active ? '#0284c7' : (c.value < 0 ? '#e11d48' : '#059669')}" stroke="#ffffff" stroke-width="1.8" class="cursor-pointer" /><circle data-pt-idx="${i}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="11" fill="transparent" class="cursor-pointer" />`;
         }).join('');
 
-        sumChartSvg.innerHTML = gridLines + zeroLine + segments.join('') + dots + xLabels;
-
+        sumChartSvg.innerHTML = gridLines + zeroLine + segments + dots + xLabels;
         const activePt = coords[selectedChartIndex];
-        sumChartDetailLabel.textContent = activePt.detailLabel;
-        sumChartDetailValue.textContent = formatCOP(activePt.value);
-        sumChartDetailValue.className = `font-extrabold tabular-nums ${activePt.value < 0 ? 'text-rose-600' : 'text-emerald-700'}`;
-
+        if (sumChartDetailLabel) sumChartDetailLabel.textContent = activePt.detailLabel;
+        if (sumChartDetailValue) {
+          sumChartDetailValue.textContent = formatCOP(activePt.value);
+          sumChartDetailValue.className = `font-extrabold tabular-nums ${activePt.value < 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+        }
         sumChartSvg.querySelectorAll('[data-pt-idx]').forEach(el => {
           el.addEventListener('click', () => {
             selectedChartIndex = Number(el.getAttribute('data-pt-idx'));
@@ -1349,89 +1593,44 @@
         const isDay = summaryMode === 'day';
         const isFilteredByDate = !isDay && Boolean(selectedSummaryDate);
 
-        if (btnMonthCalendar) {
-          btnMonthCalendar.classList.toggle('hidden', isDay);
-          btnMonthCalendar.classList.toggle('flex', !isDay);
-        }
-        if (calendarPopover) {
-          calendarPopover.classList.toggle('hidden', isDay || !calendarOpen);
-          if (!isDay && calendarOpen) renderCalendarPopover();
-        }
-        if (btnResetMonthDate) {
-          btnResetMonthDate.classList.toggle('hidden', !isFilteredByDate);
-        }
+        if (btnMonthCalendar) { btnMonthCalendar.classList.toggle('hidden', isDay); btnMonthCalendar.classList.toggle('flex', !isDay); }
+        if (calendarPopover) { calendarPopover.classList.toggle('hidden', isDay || !calendarOpen); if (!isDay && calendarOpen) renderCalendarPopover(); }
+        if (btnResetMonthDate) btnResetMonthDate.classList.toggle('hidden', !isFilteredByDate);
 
-        const filtered = isDay
-          ? orders.filter(o => o.date === today)
-          : isFilteredByDate
-          ? orders.filter(o => o.date === selectedSummaryDate)
-          : orders.filter(o => o.date && o.date.startsWith(monthPrefix));
+        const filtered = isDay ? orders.filter(o => o.date === today) : isFilteredByDate ? orders.filter(o => o.date === selectedSummaryDate) : orders.filter(o => o.date && o.date.startsWith(monthPrefix));
+        if (sumPeriodTitle) sumPeriodTitle.textContent = isDay ? `Resumen de ${today}` : isFilteredByDate ? `Resumen del ${selectedSummaryDate}` : 'Resumen del Mes';
+        if (sumOrdersCount) sumOrdersCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'pedido' : 'pedidos'}`;
 
-        if (isDay) {
-          sumPeriodTitle.textContent = `Resumen de ${today}`;
-        } else if (isFilteredByDate) {
-          sumPeriodTitle.textContent = `Resumen del ${selectedSummaryDate}`;
-        } else {
-          sumPeriodTitle.textContent = 'Resumen del Mes';
-        }
-        const total = filtered.reduce((a, o) => a + (o.count || 1), 0);
-        sumOrdersCount.textContent = `${total} ${total === 1 ? 'pedido' : 'pedidos'}`;
-
-        let gross = 0, gas = 0, net = 0, km = 0;
-        let g = 0, y = 0, r = 0;
-
+        let gross = 0, gas = 0, net = 0, km = 0, g = 0, y = 0, r = 0;
         filtered.forEach(o => {
-          gross += o.gross;
-          gas += o.gasCost;
-          net += o.net;
-          km += o.km;
-          if (o.light === 'green') g += o.count || 1;
-          else if (o.light === 'yellow') y += o.count || 1;
-          else r += o.count || 1;
+          gross += o.gross; gas += o.gasCost; net += o.net; km += o.km;
+          if (o.light === 'green') g++; else if (o.light === 'yellow') y++; else r++;
         });
-
+        const total = filtered.length;
         const pctG = total ? Math.round((g / total) * 100) : 0;
         const pctY = total ? Math.round((y / total) * 100) : 0;
         const pctR = total ? Math.round((r / total) * 100) : 0;
 
-        sumNetProfit.textContent = formatCOP(net);
-        sumNetProfit.className = `text-3xl font-extrabold mt-1 tabular-nums ${net < 0 ? 'text-rose-600' : 'text-slate-900'}`;
-        sumGross.textContent = formatCOP(gross);
-        sumGas.textContent = formatCOP(gas);
-        sumKm.textContent = `${km.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
-
-        barGreen.style.width = `${pctG}%`;
-        barYellow.style.width = `${pctY}%`;
-        barRed.style.width = `${pctR}%`;
-
-        sumGreenStats.textContent = `${g} (${pctG}%)`;
-        sumYellowStats.textContent = `${y} (${pctY}%)`;
-        sumRedStats.textContent = `${r} (${pctR}%)`;
+        if (sumNetProfit) { sumNetProfit.textContent = formatCOP(net); sumNetProfit.className = `text-3xl font-extrabold mt-1 tabular-nums ${net < 0 ? 'text-rose-600' : 'text-slate-900'}`; }
+        if (sumGross) sumGross.textContent = formatCOP(gross);
+        if (sumGas) sumGas.textContent = formatCOP(gas);
+        if (sumKm) sumKm.textContent = `${km.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
+        if (barGreen) barGreen.style.width = `${pctG}%`;
+        if (barYellow) barYellow.style.width = `${pctY}%`;
+        if (barRed) barRed.style.width = `${pctR}%`;
+        if (sumGreenStats) sumGreenStats.textContent = `${g} (${pctG}%)`;
+        if (sumYellowStats) sumYellowStats.textContent = `${y} (${pctY}%)`;
+        if (sumRedStats) sumRedStats.textContent = `${r} (${pctR}%)`;
 
         if (isDay || isFilteredByDate) {
           const ordered = [...filtered].sort((a, b) => a.id - b.id);
           let acc = 0;
-          const pts = ordered.map((o, idx) => {
-            acc += o.net;
-            return {
-              value: acc,
-              shortLabel: `#${idx + 1}`,
-              detailLabel: `Pedido #${idx + 1} (${o.km} km)`
-            };
-          });
-          const labelBase = isDay ? 'Hoy' : selectedSummaryDate;
-          renderSummaryChart(pts, `Acumulado neto · ${labelBase}`, 'Toca un punto para ver el pedido');
+          const pts = ordered.map((o, idx) => { acc += o.net; return { value: acc, shortLabel: `#${idx + 1}`, detailLabel: `Pedido #${idx + 1} (${o.km} km)` }; });
+          renderSummaryChart(pts, `Acumulado neto · ${isDay ? 'Hoy' : selectedSummaryDate}`, 'Toca un punto para ver el pedido');
         } else {
           const byDate = new Map();
-          filtered.forEach(o => {
-            byDate.set(o.date, (byDate.get(o.date) || 0) + o.net);
-          });
-          const dates = Array.from(byDate.keys()).sort();
-          const pts = dates.map(d => ({
-            value: byDate.get(d),
-            shortLabel: d.slice(8, 10),
-            detailLabel: `Día ${d}`
-          }));
+          filtered.forEach(o => byDate.set(o.date, (byDate.get(o.date) || 0) + o.net));
+          const pts = Array.from(byDate.keys()).sort().map(d => ({ value: byDate.get(d), shortLabel: d.slice(8, 10), detailLabel: `Día ${d}` }));
           renderSummaryChart(pts, 'Ganancia neta por día · Este Mes', 'Usa el calendario para ver un día');
         }
       }
@@ -1439,662 +1638,321 @@
       function switchTab(name) {
         const active = 'py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm transition';
         const inactive = 'py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition';
-
-        viewOrders.classList.add('hidden');
-        viewGas.classList.add('hidden');
-        viewGas.classList.remove('flex');
-        viewSummary.classList.add('hidden');
-        viewSummary.classList.remove('flex');
-
-        tabOrders.className = inactive;
-        tabGas.className = inactive;
-        tabSummary.className = inactive;
+        if (viewOrders) viewOrders.classList.add('hidden');
+        if (viewGas) { viewGas.classList.add('hidden'); viewGas.classList.remove('flex'); }
+        if (viewSummary) { viewSummary.classList.add('hidden'); viewSummary.classList.remove('flex'); }
+        if (tabOrders) tabOrders.className = inactive;
+        if (tabGas) tabGas.className = inactive;
+        if (tabSummary) tabSummary.className = inactive;
 
         if (name === 'orders') {
-          viewOrders.classList.remove('hidden');
-          tabOrders.className = active;
+          if (viewOrders) viewOrders.classList.remove('hidden');
+          if (tabOrders) tabOrders.className = active;
           window.scrollTo({ top: 0, behavior: 'instant' });
           updateLiveEvaluator();
           renderOrdersTab();
         } else if (name === 'gas') {
-          viewGas.classList.remove('hidden');
-          viewGas.classList.add('flex');
-          tabGas.className = active;
+          if (viewGas) { viewGas.classList.remove('hidden'); viewGas.classList.add('flex'); }
+          if (tabGas) tabGas.className = active;
           window.scrollTo({ top: 0, behavior: 'instant' });
           renderGasTab();
         } else {
-          viewSummary.classList.remove('hidden');
-          viewSummary.classList.add('flex');
-          tabSummary.className = active;
+          if (viewSummary) { viewSummary.classList.remove('hidden'); viewSummary.classList.add('flex'); }
+          if (tabSummary) tabSummary.className = active;
           window.scrollTo({ top: 0, behavior: 'instant' });
           renderSummaryTab();
           triggerSummaryInterstitialIfReady();
         }
       }
 
-      tabOrders.addEventListener('click', () => switchTab('orders'));
-      tabGas.addEventListener('click', () => switchTab('gas'));
-      tabSummary.addEventListener('click', () => switchTab('summary'));
-      btnGasPill.addEventListener('click', () => switchTab('gas'));
-
-      btnSaveOrder.addEventListener('click', () => {
-        const pay = Math.max(0, parseMoney(orderPay.value));
-        const tip = Math.max(0, parseMoney(orderTip.value));
-        const km = Math.max(0, Number(orderKm.value) || 0);
-
-        if (pay <= 0 && tip <= 0) {
-          showToast('Ingresa el pago del pedido', 'error');
-          orderPay.focus();
-          return;
-        }
-        if (km <= 0) {
-          showToast('Ingresa los km totales del pedido', 'error');
-          orderKm.focus();
-          return;
-        }
-
-        const res = evaluateOrder(pay, tip, km);
-
-        if (editingOrderId !== null) {
-          const idx = orders.findIndex(x => x.id === editingOrderId);
-          if (idx !== -1) {
-            orders[idx] = {
-              ...orders[idx],
-              pay,
-              tip,
-              gross: res.gross,
-              km,
-              gasCostPerKm: config.gasCostPerKm,
-              fuelType: config.fuelType,
-              gasCost: res.gasCost,
-              net: res.net,
-              netPerKm: res.netPerKm,
-              light: res.light
-            };
-            saveJSON(STORAGE_ORDERS, orders);
-            orderPay.value = '';
-            orderTip.value = '';
-            orderKm.value = '';
-            setEditingMode(null);
-            updateLiveEvaluator();
-            renderOrdersTab();
-            renderSummaryTab();
-            showToast('Pedido actualizado');
-            triggerOrderActionInterstitialIfReady('order_edit');
-            return;
-          }
-          setEditingMode(null);
-        }
-
-        const record = {
-          id: Date.now(),
-          date: getTodayISO(),
-          pay,
-          tip,
-          gross: res.gross,
-          km,
-          gasCostPerKm: config.gasCostPerKm,
-          fuelType: config.fuelType,
-          gasCost: res.gasCost,
-          net: res.net,
-          netPerKm: res.netPerKm,
-          light: res.light
-        };
-
-        orders.push(record);
-        saveJSON(STORAGE_ORDERS, orders);
-        orderPay.value = '';
-        orderTip.value = '';
-        orderKm.value = '';
-        updateLiveEvaluator();
-        renderOrdersTab();
-        renderSummaryTab();
-        showToast('Pedido guardado');
-      });
-
-      btnClearOrder.addEventListener('click', () => {
-        orderPay.value = '';
-        orderTip.value = '';
-        orderKm.value = '';
-        if (editingOrderId !== null) {
-          setEditingMode(null);
-        }
-        updateLiveEvaluator();
-      });
-
-      [orderPay, orderTip, manualGasRate, calAmount, calExtra, cfgGreenMin, cfgYellowMin].forEach(attachMoneyFormatter);
-
-      [orderPay, orderTip, orderKm].forEach(el => {
-        if (el) el.addEventListener('input', updateLiveEvaluator);
-      });
+      if (tabOrders) tabOrders.addEventListener('click', () => switchTab('orders'));
+      if (tabGas) tabGas.addEventListener('click', () => switchTab('gas'));
+      if (tabSummary) tabSummary.addEventListener('click', () => switchTab('summary'));
+      if (btnGasPill) btnGasPill.addEventListener('click', () => switchTab('gas'));
 
       function selectFuelType(newFuel) {
         if (config.fuelType === newFuel) return;
         config.fuelType = newFuel;
         config.gasCostPerKm = getEffectiveGasRate();
-        if (newFuel === 'Corriente' || newFuel === 'Extra') {
-          calSelectedFuel = newFuel;
-        }
+        if (newFuel === 'Corriente' || newFuel === 'Extra') calSelectedFuel = newFuel;
         saveJSON(STORAGE_CONFIG, config);
         recalculateOrdersWithCurrentRules();
         renderGasTab();
         updateLiveEvaluator();
         renderOrdersTab();
         renderSummaryTab();
-        const label = newFuel === 'Personalizado' ? 'Calibrada' : newFuel;
-        showToast(`Gasolina ${label} · ${formatPer10Km(config.gasCostPerKm)}`);
+        showToast(`Gasolina ${newFuel === 'Personalizado' ? 'Calibrada' : newFuel} · ${formatPer10Km(config.gasCostPerKm)}`);
       }
-
-      btnFuelCorriente.addEventListener('click', () => selectFuelType('Corriente'));
-      btnFuelExtra.addEventListener('click', () => selectFuelType('Extra'));
+      if (btnFuelCorriente) btnFuelCorriente.addEventListener('click', () => selectFuelType('Corriente'));
+      if (btnFuelExtra) btnFuelExtra.addEventListener('click', () => selectFuelType('Extra'));
       if (btnSaveExtraFactor) {
         btnSaveExtraFactor.addEventListener('click', () => {
-          const factor = Number(extraFactorInput.value);
-          if (!Number.isFinite(factor) || factor < 1 || factor > 3) {
-            showToast('Ingresa un factor entre 1.00 y 3.00', 'error');
-            return;
-          }
+          const factor = Number(extraFactorInput ? extraFactorInput.value : 0);
+          if (!Number.isFinite(factor) || factor < 1 || factor > 3) { showToast('Ingresa un factor entre 1.00 y 3.00', 'error'); return; }
           config.extraFactor = Number(factor.toFixed(2));
           config.gasCostPerKm = getEffectiveGasRate();
           saveJSON(STORAGE_CONFIG, config);
           recalculateOrdersWithCurrentRules();
-          renderGasTab();
-          updateLiveEvaluator();
-          renderOrdersTab();
-          renderSummaryTab();
+          renderGasTab(); updateLiveEvaluator(); renderOrdersTab(); renderSummaryTab();
           showToast(`Factor Extra: ${config.extraFactor.toFixed(2)}x`);
         });
       }
-      btnFuelCustom.addEventListener('click', () => {
-        if (config.calibratedRate > 0) {
-          selectFuelType('Personalizado');
-        } else {
-          showToast('Completa la tanqueada en 2 pasos para usar tu valor exacto', 'info');
-        }
-        if (calibrationSection) {
-          const targetY = Math.max(0, calibrationSection.getBoundingClientRect().top + window.scrollY - 12);
-          window.scrollTo({ top: targetY, behavior: 'smooth' });
-          calibrationSection.classList.add('ring-2', 'ring-sky-400/80');
-          setTimeout(() => {
-            calibrationSection.classList.remove('ring-2', 'ring-sky-400/80');
-          }, 1800);
-        }
-      });
-
-      btnCalFuelCorriente.addEventListener('click', () => {
-        calSelectedFuel = 'Corriente';
-        renderGasTab();
-      });
-
-      btnCalFuelExtra.addEventListener('click', () => {
-        calSelectedFuel = 'Extra';
-        renderGasTab();
-      });
+      if (btnFuelCustom) {
+        btnFuelCustom.addEventListener('click', () => {
+          if (config.calibratedRate > 0) selectFuelType('Personalizado');
+          else showToast('Completa la tanqueada en 2 pasos para usar tu valor exacto', 'info');
+          if (calibrationSection) {
+            window.scrollTo({ top: Math.max(0, calibrationSection.getBoundingClientRect().top + window.scrollY - 12), behavior: 'smooth' });
+            calibrationSection.classList.add('ring-2', 'ring-sky-400/80');
+            setTimeout(() => calibrationSection.classList.remove('ring-2', 'ring-sky-400/80'), 1800);
+          }
+        });
+      }
+      if (btnCalFuelCorriente) btnCalFuelCorriente.addEventListener('click', () => { calSelectedFuel = 'Corriente'; renderGasTab(); });
+      if (btnCalFuelExtra) btnCalFuelExtra.addEventListener('click', () => { calSelectedFuel = 'Extra'; renderGasTab(); });
 
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const cc = btn.getAttribute('data-cc');
-          config.baseGasCostPerKm = BASE_PRESETS[cc];
+          config.baseGasCostPerKm = BASE_PRESETS[btn.getAttribute('data-cc')];
           if (config.fuelType === 'Personalizado') config.fuelType = 'Corriente';
           config.gasCostPerKm = getEffectiveGasRate();
           saveJSON(STORAGE_CONFIG, config);
           recalculateOrdersWithCurrentRules();
-          renderGasTab();
-          updateLiveEvaluator();
-          renderOrdersTab();
-          renderSummaryTab();
+          renderGasTab(); updateLiveEvaluator(); renderOrdersTab(); renderSummaryTab();
           showToast(`${config.fuelType}: ${formatPer10Km(config.gasCostPerKm)}`);
         });
       });
 
-      btnSaveManualGas.addEventListener('click', () => {
-        const val = parseMoney(manualGasRate.value);
-        if (val <= 0) {
-          showToast('Ingresa un valor válido en COP por km', 'error');
-          return;
-        }
-        config.baseGasCostPerKm = val;
-        if (config.fuelType === 'Personalizado') config.fuelType = 'Corriente';
-        config.gasCostPerKm = getEffectiveGasRate();
-        saveJSON(STORAGE_CONFIG, config);
-        recalculateOrdersWithCurrentRules();
-        renderGasTab();
-        updateLiveEvaluator();
-        renderOrdersTab();
-        renderSummaryTab();
-        showToast(`Gasolina base ajustada (${formatPer10Km(val)})`);
-      });
+      if (btnSaveManualGas) {
+        btnSaveManualGas.addEventListener('click', () => {
+          const val = parseMoney(manualGasRate ? manualGasRate.value : 0);
+          if (val <= 0) { showToast('Ingresa un valor válido en COP por km', 'error'); return; }
+          config.baseGasCostPerKm = val;
+          if (config.fuelType === 'Personalizado') config.fuelType = 'Corriente';
+          config.gasCostPerKm = getEffectiveGasRate();
+          saveJSON(STORAGE_CONFIG, config);
+          recalculateOrdersWithCurrentRules();
+          renderGasTab(); updateLiveEvaluator(); renderOrdersTab(); renderSummaryTab();
+          showToast(`Gasolina base ajustada (${formatPer10Km(val)})`);
+        });
+      }
 
-      btnSaveStep1.addEventListener('click', () => {
-        const amount = parseMoney(calAmount.value);
-        const startKm = Number(calStartKm.value) || 0;
-        if (amount <= 0 || startKm <= 0) {
-          showToast('Ingresa valor tanqueado y km inicial', 'error');
-          return;
-        }
-        if (!reserve1Confirmed) {
-          showToast('Confirma que la moto está en reserva', 'error');
-          return;
-        }
-        calibration = { active: true, amount, startKm, fuelType: calSelectedFuel };
-        reserve1Confirmed = true;
-        reserve2Confirmed = false;
-        saveJSON(STORAGE_CAL, calibration);
-        renderGasTab();
-        showToast(`Inicio guardado (${calSelectedFuel}). Completa el Paso 2 cuando vuelva a reserva.`, 'info');
-      });
+      if (btnSaveStep1) {
+        btnSaveStep1.addEventListener('click', () => {
+          const amount = parseMoney(calAmount ? calAmount.value : 0);
+          const startKm = Number(calStartKm ? calStartKm.value : 0) || 0;
+          if (amount <= 0 || startKm <= 0) { showToast('Ingresa valor tanqueado y km inicial', 'error'); return; }
+          if (!reserve1Confirmed) { showToast('Confirma que la moto está en reserva', 'error'); return; }
+          calibration = { active: true, amount, startKm, fuelType: calSelectedFuel };
+          reserve1Confirmed = true; reserve2Confirmed = false;
+          saveJSON(STORAGE_CAL, calibration);
+          renderGasTab();
+          showToast(`Inicio guardado (${calSelectedFuel}).`, 'info');
+        });
+      }
 
-      btnAddExtra.addEventListener('click', () => {
-        if (calibration.active && calExtra.classList.contains('hidden')) {
-          calExtra.classList.remove('hidden');
-          btnAddExtra.textContent = 'Anotar';
-          calExtra.focus();
-          return;
-        }
-        const value = parseMoney(calExtra.value);
-        if (!calibration.active || value <= 0) {
-          showToast('Escribe cuánto echaste', 'error');
-          return;
-        }
-        calibration.extra = (calibration.extra || 0) + value;
-        saveJSON(STORAGE_CAL, calibration);
-        calExtra.value = '';
-        calExtra.classList.add('hidden');
-        btnAddExtra.textContent = '+ Eché más';
-        renderGasTab();
-        showToast('Tanqueada anotada');
-      });
+      if (btnAddExtra) {
+        btnAddExtra.addEventListener('click', () => {
+          if (calibration.active && calExtra && calExtra.classList.contains('hidden')) {
+            calExtra.classList.remove('hidden'); btnAddExtra.textContent = 'Anotar'; calExtra.focus(); return;
+          }
+          const value = parseMoney(calExtra ? calExtra.value : 0);
+          if (!calibration.active || value <= 0) { showToast('Escribe cuánto echaste', 'error'); return; }
+          calibration.extra = (calibration.extra || 0) + value;
+          saveJSON(STORAGE_CAL, calibration);
+          if (calExtra) { calExtra.value = ''; calExtra.classList.add('hidden'); }
+          btnAddExtra.textContent = '+ Eché más';
+          renderGasTab();
+          showToast('Tanqueada anotada');
+        });
+      }
 
-      btnCalcStep2.addEventListener('click', () => {
-        if (!reserve2Confirmed) {
-          showToast('Confirma que la moto está en reserva', 'error');
-          return;
-        }
-        const endKm = Number(calEndKm.value) || 0;
-        const dist = endKm - calibration.startKm;
-        if (parseMoney(calExtra.value) > 0) {
-          showToast('Toca "Anotar" o borra ese valor', 'error');
-          return;
-        }
-        if (dist <= 0) {
-          showToast('El km final debe ser mayor al inicial', 'error');
-          return;
-        }
-        const rate = Math.round((calibration.amount + (calibration.extra || 0)) / dist);
-        config.fuelType = 'Personalizado';
-        config.calibratedRate = rate;
-        config.gasCostPerKm = rate;
-        saveJSON(STORAGE_CONFIG, config);
-        recalculateOrdersWithCurrentRules();
-        calAmount.value = '';
-        calStartKm.value = '';
-        reserve1Confirmed = false;
-        reserve2Confirmed = false;
-        calibration = { active: false, amount: 0, startKm: 0, fuelType: calSelectedFuel };
-        saveJSON(STORAGE_CAL, calibration);
-        renderGasTab();
-        updateLiveEvaluator();
-        renderOrdersTab();
-        renderSummaryTab();
-        showToast(`¡Calibrado! ${formatPer10Km(rate)} real aplicado`);
-      });
+      if (btnCalcStep2) {
+        btnCalcStep2.addEventListener('click', () => {
+          if (!reserve2Confirmed) { showToast('Confirma que la moto está en reserva', 'error'); return; }
+          const endKm = Number(calEndKm ? calEndKm.value : 0) || 0;
+          const dist = endKm - calibration.startKm;
+          if (parseMoney(calExtra ? calExtra.value : 0) > 0) { showToast('Toca "Anotar" o borra ese valor', 'error'); return; }
+          if (dist <= 0) { showToast('El km final debe ser mayor al inicial', 'error'); return; }
+          const rate = Math.round((calibration.amount + (calibration.extra || 0)) / dist);
+          config.fuelType = 'Personalizado'; config.calibratedRate = rate; config.gasCostPerKm = rate;
+          saveJSON(STORAGE_CONFIG, config);
+          recalculateOrdersWithCurrentRules();
+          if (calAmount) calAmount.value = '';
+          if (calStartKm) calStartKm.value = '';
+          reserve1Confirmed = false; reserve2Confirmed = false;
+          calibration = { active: false, amount: 0, startKm: 0, fuelType: calSelectedFuel };
+          saveJSON(STORAGE_CAL, calibration);
+          renderGasTab(); updateLiveEvaluator(); renderOrdersTab(); renderSummaryTab();
+          showToast(`¡Calibrado! ${formatPer10Km(rate)} real aplicado`);
+        });
+      }
 
-      btnResetCalibration.addEventListener('click', () => {
-        calAmount.value = '';
-        calStartKm.value = '';
-        reserve1Confirmed = false;
-        reserve2Confirmed = false;
-        calibration = { active: false, amount: 0, startKm: 0, fuelType: config.fuelType };
-        saveJSON(STORAGE_CAL, calibration);
-        renderGasTab();
-        showToast('Calibración reiniciada', 'info');
-      });
+      if (btnResetCalibration) {
+        btnResetCalibration.addEventListener('click', () => {
+          if (calAmount) calAmount.value = '';
+          if (calStartKm) calStartKm.value = '';
+          reserve1Confirmed = false; reserve2Confirmed = false;
+          calibration = { active: false, amount: 0, startKm: 0, fuelType: config.fuelType };
+          saveJSON(STORAGE_CAL, calibration);
+          renderGasTab();
+          showToast('Calibración reiniciada', 'info');
+        });
+      }
 
-      btnSaveThresholds.addEventListener('click', () => {
-        const gMin = parseMoney(cfgGreenMin.value);
-        const yMin = parseMoney(cfgYellowMin.value);
-        if (gMin <= yMin || yMin < 0) {
-          showToast('El mínimo de Verde debe ser mayor al de Amarillo', 'error');
-          return;
-        }
-        config.greenMin = gMin;
-        config.yellowMin = yMin;
-        saveJSON(STORAGE_CONFIG, config);
-        recalculateOrdersWithCurrentRules();
-        updateLiveEvaluator();
-        renderOrdersTab();
-        renderSummaryTab();
-        showToast('Reglas del semáforo guardadas');
-        triggerSummaryInterstitialIfReady();
-      });
+      if (btnSaveThresholds) {
+        btnSaveThresholds.addEventListener('click', () => {
+          const gMin = parseMoney(cfgGreenMin ? cfgGreenMin.value : 0);
+          const yMin = parseMoney(cfgYellowMin ? cfgYellowMin.value : 0);
+          if (gMin <= yMin || yMin < 0) { showToast('El mínimo de Verde debe ser mayor al de Amarillo', 'error'); return; }
+          config.greenMin = gMin; config.yellowMin = yMin;
+          saveJSON(STORAGE_CONFIG, config);
+          recalculateOrdersWithCurrentRules();
+          updateLiveEvaluator(); renderOrdersTab(); renderSummaryTab();
+          showToast('Reglas del semáforo guardadas');
+          triggerSummaryInterstitialIfReady();
+        });
+      }
 
-      sumToggleDay.addEventListener('click', () => {
-        summaryMode = 'day';
-        selectedSummaryDate = '';
-        calendarOpen = false;
-        selectedChartIndex = -1;
-        sumToggleDay.className = 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition';
-        sumToggleMonth.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-        renderSummaryTab();
-      });
-
-      sumToggleMonth.addEventListener('click', () => {
-        summaryMode = 'month';
-        selectedChartIndex = -1;
-        sumToggleMonth.className = 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition';
-        sumToggleDay.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
-        renderSummaryTab();
-      });
-
+      if (sumToggleDay) {
+        sumToggleDay.addEventListener('click', () => {
+          summaryMode = 'day'; selectedSummaryDate = ''; calendarOpen = false; selectedChartIndex = -1;
+          sumToggleDay.className = 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+          if (sumToggleMonth) sumToggleMonth.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+          renderSummaryTab();
+        });
+      }
+      if (sumToggleMonth) {
+        sumToggleMonth.addEventListener('click', () => {
+          summaryMode = 'month'; selectedChartIndex = -1;
+          sumToggleMonth.className = 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+          if (sumToggleDay) sumToggleDay.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+          renderSummaryTab();
+        });
+      }
       if (btnMonthCalendar) {
         btnMonthCalendar.addEventListener('click', () => {
           calendarOpen = !calendarOpen;
           if (calendarOpen) {
-            const baseISO = selectedSummaryDate || getTodayISO();
-            const [y, m] = baseISO.split('-').map(Number);
+            const [y, m] = (selectedSummaryDate || getTodayISO()).split('-').map(Number);
             calendarCursor = new Date(y, (m || 1) - 1, 1);
           }
           btnMonthCalendar.setAttribute('aria-expanded', calendarOpen ? 'true' : 'false');
           renderSummaryTab();
         });
       }
-
-      if (btnCalPrevMonth) {
-        btnCalPrevMonth.addEventListener('click', () => {
-          calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
-          renderCalendarPopover();
-        });
-      }
-
+      if (btnCalPrevMonth) btnCalPrevMonth.addEventListener('click', () => { calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1); renderCalendarPopover(); });
       if (btnCalNextMonth) {
         btnCalNextMonth.addEventListener('click', () => {
-          const today = new Date();
-          const next = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
-          if (next.getFullYear() > today.getFullYear() || (next.getFullYear() === today.getFullYear() && next.getMonth() > today.getMonth())) {
-            return;
-          }
-          calendarCursor = next;
-          renderCalendarPopover();
+          const today = new Date(), next = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
+          if (next.getFullYear() > today.getFullYear() || (next.getFullYear() === today.getFullYear() && next.getMonth() > today.getMonth())) return;
+          calendarCursor = next; renderCalendarPopover();
+        });
+      }
+      if (btnCalAllMonth) btnCalAllMonth.addEventListener('click', () => { selectedSummaryDate = ''; calendarOpen = false; selectedChartIndex = -1; if (btnMonthCalendar) btnMonthCalendar.setAttribute('aria-expanded', 'false'); renderSummaryTab(); });
+      if (btnResetMonthDate) btnResetMonthDate.addEventListener('click', () => { selectedSummaryDate = ''; calendarOpen = false; selectedChartIndex = -1; if (btnMonthCalendar) btnMonthCalendar.setAttribute('aria-expanded', 'false'); renderSummaryTab(); });
+
+      if (btnShareDaily) {
+        btnShareDaily.addEventListener('click', () => {
+          const dateStr = getTodayISO();
+          const dayOrders = orders.filter(o => o.date === dateStr);
+          let gross = 0, gas = 0, net = 0, km = 0, g = 0;
+          dayOrders.forEach(o => { gross += o.gross; gas += o.gasCost; net += o.net; km += o.km; if (o.light === 'green') g++; });
+          const pct = dayOrders.length ? Math.round((g / dayOrders.length) * 100) : 0;
+          const text = [
+            `📊 NetoGo • ${dateStr}`,
+            `• Pedidos: ${dayOrders.length} (${pct}% rentables)`,
+            `• Bruto: ${formatCOP(gross)}`,
+            `• Gasolina est.: ${formatCOP(gas)} (${config.fuelType} · ${formatPer10Km(config.gasCostPerKm)})`,
+            `• Total km: ${km.toFixed(1)} km`,
+            `• GANANCIA NETA: ${formatCOP(net)}`
+          ].join('\n');
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          let copied = false;
+          try { copied = Boolean(document.execCommand('copy')); } catch { copied = false; }
+          document.body.removeChild(ta);
+          if (copied) { showToast('Resumen copiado para WhatsApp'); return; }
+          if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast('Resumen copiado para WhatsApp')).catch(() => showToast('No se pudo copiar', 'error'));
+          else showToast('No se pudo copiar', 'error');
         });
       }
 
-      if (btnCalAllMonth) {
-        btnCalAllMonth.addEventListener('click', () => {
-          selectedSummaryDate = '';
-          calendarOpen = false;
-          selectedChartIndex = -1;
-          if (btnMonthCalendar) btnMonthCalendar.setAttribute('aria-expanded', 'false');
-          renderSummaryTab();
+      if (btnExportCSV) {
+        btnExportCSV.addEventListener('click', () => {
+          if (orders.length === 0) { showToast('No hay pedidos para exportar', 'error'); return; }
+          const headers = ['Fecha', 'Tipo Pedido', 'Pago COP', 'Propina COP', 'Bruto COP', 'Km', 'Costo/km', 'Gasolina COP', 'Neto COP', 'Neto/km', 'Semaforo'];
+          const rows = orders.map(o => [o.date, `"${formatOrderRouteLabel(o.stopCount, o.multiStore, o.storeCount)}"`, o.pay, o.tip, o.gross, o.km, o.gasCostPerKm, o.gasCost, o.net, o.netPerKm, o.light].join(','));
+          const url = URL.createObjectURL(new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+          const a = document.createElement('a'); a.href = url; a.download = `NetoGo_Pedidos_${getTodayISO()}.csv`;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+          showToast('Archivo para Excel descargado');
         });
       }
-
-      if (btnResetMonthDate) {
-        btnResetMonthDate.addEventListener('click', () => {
-          selectedSummaryDate = '';
-          calendarOpen = false;
-          selectedChartIndex = -1;
-          if (btnMonthCalendar) btnMonthCalendar.setAttribute('aria-expanded', 'false');
-          renderSummaryTab();
-        });
-      }
-
-      btnShareDaily.addEventListener('click', () => {
-        const dateStr = getTodayISO();
-        const dayOrders = orders.filter(o => o.date === dateStr);
-        let gross = 0, gas = 0, net = 0, km = 0, g = 0;
-        dayOrders.forEach(o => {
-          gross += o.gross; gas += o.gasCost; net += o.net; km += o.km;
-          if (o.light === 'green') g += o.count || 1;
-        });
-        const dayCount = dayOrders.reduce((a, o) => a + (o.count || 1), 0);
-        const pct = dayCount ? Math.round((g / dayCount) * 100) : 0;
-        const lines = [
-          `📊 NetoGo • ${dateStr}`,
-          `• Pedidos: ${dayCount} (${pct}% rentables)`,
-          `• Bruto: ${formatCOP(gross)}`,
-          `• Gasolina est.: ${formatCOP(gas)} (${config.fuelType} · ${formatPer10Km(config.gasCostPerKm)})`,
-          `• Total km: ${km.toFixed(1)} km`,
-          `• GANANCIA NETA: ${formatCOP(net)}`
-        ];
-        const text = lines.join('\n');
-
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        let copied = false;
-        try {
-          copied = Boolean(document.execCommand('copy'));
-        } catch {
-          copied = false;
-        }
-        document.body.removeChild(ta);
-
-        if (copied) {
-          showToast('Resumen copiado para WhatsApp');
-          return;
-        }
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text)
-            .then(() => showToast('Resumen copiado para WhatsApp'))
-            .catch(() => showToast('No se pudo copiar', 'error'));
-        } else {
-          showToast('No se pudo copiar', 'error');
-        }
-      });
-
-      btnExportCSV.addEventListener('click', () => {
-        if (orders.length === 0) {
-          showToast('No hay pedidos para exportar', 'error');
-          return;
-        }
-        const headers = ['Fecha', 'Pago COP', 'Propina COP', 'Bruto COP', 'Km', 'Costo/km', 'Gasolina COP', 'Neto COP', 'Neto/km', 'Semaforo'];
-        const rows = orders.map(o => [
-          o.date, o.pay, o.tip, o.gross, o.km, o.gasCostPerKm, o.gasCost, o.net, o.netPerKm, o.light
-        ].join(','));
-        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `NetoGo_Pedidos_${getTodayISO()}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Archivo para Excel descargado');
-      });
 
       if (btnExportJSON) {
         btnExportJSON.addEventListener('click', () => {
-          const backup = {
-            app: 'NetoGo',
-            version: 3,
-            exportedAt: new Date().toISOString(),
-            orders,
-            config,
-            calibration
-          };
-          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `NetoGo_Copia_${getTodayISO()}.json`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
+          const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'NetoGo', version: 3, exportedAt: new Date().toISOString(), orders, config, calibration }, null, 2)], { type: 'application/json;charset=utf-8;' }));
+          const a = document.createElement('a'); a.href = url; a.download = `NetoGo_Copia_${getTodayISO()}.json`;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
           showToast('Copia de seguridad guardada');
         });
       }
 
       if (btnImportJSON && importJsonInput) {
-        btnImportJSON.addEventListener('click', () => {
-          importJsonInput.value = '';
-          importJsonInput.click();
-        });
-
+        btnImportJSON.addEventListener('click', () => { importJsonInput.value = ''; importJsonInput.click(); });
         importJsonInput.addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
+          const file = e.target.files?.[0];
           if (!file) return;
           const reader = new FileReader();
           reader.onload = () => {
             try {
               const data = JSON.parse(String(reader.result || '{}'));
-              if (!data || !Array.isArray(data.orders) || typeof data.config !== 'object') {
-                showToast('El archivo de copia no es válido', 'error');
-                return;
-              }
+              if (!data || !Array.isArray(data.orders) || typeof data.config !== 'object') { showToast('El archivo de copia no es válido', 'error'); return; }
               orders = data.orders;
               config = { ...defaultConfig, ...data.config };
               migrateCalibratedRate();
               config.gasCostPerKm = getEffectiveGasRate();
-              calibration = (data.calibration && typeof data.calibration === 'object')
-                ? data.calibration
-                : { active: false, amount: 0, startKm: 0, fuelType: config.fuelType };
+              calibration = (data.calibration && typeof data.calibration === 'object') ? data.calibration : { active: false, amount: 0, startKm: 0, fuelType: config.fuelType };
               calSelectedFuel = calibration.fuelType || config.fuelType;
-              reserve1Confirmed = Boolean(calibration.active);
-              reserve2Confirmed = false;
-
-              saveJSON(STORAGE_ORDERS, orders);
-              saveJSON(STORAGE_CONFIG, config);
-              saveJSON(STORAGE_CAL, calibration);
-
-              recalculateOrdersWithCurrentRules();
-              renderGasTab();
-              updateLiveEvaluator();
-              renderOrdersTab();
-              renderSummaryTab();
+              reserve1Confirmed = Boolean(calibration.active); reserve2Confirmed = false;
+              saveJSON(STORAGE_ORDERS, orders); saveJSON(STORAGE_CONFIG, config); saveJSON(STORAGE_CAL, calibration);
+              recalculateOrdersWithCurrentRules(); renderGasTab(); updateLiveEvaluator(); renderOrdersTab(); renderSummaryTab();
               showToast(`Datos recuperados (${orders.length} pedidos)`);
-            } catch {
-              showToast('No se pudo leer la copia de datos', 'error');
-            }
+            } catch { showToast('No se pudo leer la copia de datos', 'error'); }
           };
           reader.readAsText(file);
         });
       }
 
-      btnWipeAll.addEventListener('click', () => {
-        if (!wipeArmed) {
-          wipeArmed = true;
-          wipeConfirmHint.classList.remove('hidden');
-          clearTimeout(wipeTimer);
-          wipeTimer = setTimeout(() => {
-            wipeArmed = false;
-            wipeConfirmHint.classList.add('hidden');
-          }, 4000);
-          return;
-        }
-        orders = [];
-        saveJSON(STORAGE_ORDERS, orders);
-        wipeArmed = false;
-        wipeConfirmHint.classList.add('hidden');
-        renderOrdersTab();
-        renderSummaryTab();
-        showToast('Todos los pedidos fueron borrados', 'info');
-      });
+      if (btnWipeAll) {
+        btnWipeAll.addEventListener('click', () => {
+          if (!wipeArmed) {
+            wipeArmed = true;
+            if (wipeConfirmHint) wipeConfirmHint.classList.remove('hidden');
+            clearTimeout(wipeTimer);
+            wipeTimer = setTimeout(() => { wipeArmed = false; if (wipeConfirmHint) wipeConfirmHint.classList.add('hidden'); }, 4000);
+            return;
+          }
+          orders = []; saveJSON(STORAGE_ORDERS, orders);
+          wipeArmed = false; if (wipeConfirmHint) wipeConfirmHint.classList.add('hidden');
+          renderOrdersTab(); renderSummaryTab();
+          showToast('Todos los pedidos fueron borrados', 'info');
+        });
+      }
 
       if (orderDateBadge) orderDateBadge.textContent = getTodayISO();
+      renderComboLegs();
+      renderOrderTypeSelector();
       recalculateOrdersWithCurrentRules();
       renderGasTab();
       updateLiveEvaluator();
       renderOrdersTab();
       renderSummaryTab();
 
-      // Evaluador detallado: varios pedidos en un recorrido
-      const multiRows = document.getElementById('multiRows');
-      const multiKm = document.getElementById('multiKm');
-      const multiMinutes = document.getElementById('multiMinutes');
-      const multiLive = document.getElementById('multiLive');
-      let multiInputs = [];
-
-      function addRow() {
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.inputMode = 'numeric';
-        input.placeholder = `Pago pedido ${multiInputs.length + 1} (con propina)`;
-        input.className = 'w-full bg-white border border-slate-300 rounded-2xl py-2.5 px-3 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600';
-        attachMoneyFormatter(input);
-        input.addEventListener('input', updateMulti);
-        multiRows.appendChild(input);
-        multiInputs.push(input);
-      }
-
-      function readMulti() {
-        const pays = multiInputs.map(i => parseMoney(i.value)).filter(v => v > 0);
-        const km = Math.max(0, Number(multiKm.value) || 0);
-        const total = pays.reduce((a, v) => a + v, 0);
-        return { pays, km, res: evaluateOrder(total, 0, km) };
-      }
-
-      function updateMulti() {
-        const { pays, km, res } = readMulti();
-        const names = { green: 'Rentable', yellow: 'Justo', red: 'No rentable' };
-        const colors = { green: 'text-emerald-700', yellow: 'text-amber-700', red: 'text-rose-700' };
-        multiLive.innerHTML = res.light === 'idle'
-          ? 'Ingresa los pagos y los km'
-          : `<p class="text-sm font-extrabold ${colors[res.light]}">${names[res.light]} · ${pays.length} ${pays.length === 1 ? 'pedido' : 'pedidos'}</p>
-             <p>Bruto ${formatCOP(res.gross)} · Gasolina ${formatCOP(res.gasCost)}</p>
-             <p class="font-bold text-slate-900">Neto ${formatCOP(res.net)} · ${formatCOP(res.netPerKm)}/km</p>`;
-      }
-
-      function resetMulti() {
-        multiRows.innerHTML = '';
-        multiInputs = [];
-        multiKm.value = '';
-        multiMinutes.value = '';
-        addRow();
-        addRow();
-        updateMulti();
-      }
-
-      multiKm.addEventListener('input', updateMulti);
-      document.getElementById('btnAddRow').addEventListener('click', addRow);
-      document.getElementById('btnSaveMulti').addEventListener('click', () => {
-        const { pays, km, res } = readMulti();
-        if (pays.length < 2) {
-          showToast('Ingresa el pago de al menos 2 pedidos', 'error');
-          return;
-        }
-        if (km <= 0) {
-          showToast('Ingresa los km de todo el recorrido', 'error');
-          return;
-        }
-        orders.push({
-          id: Date.now(),
-          date: getTodayISO(),
-          count: pays.length,
-          stopCount: Math.min(5, pays.length),
-          storeCount: 1,
-          pays,
-          pay: res.gross,
-          tip: 0,
-          gross: res.gross,
-          km,
-          minutes: Math.max(0, Number(multiMinutes.value) || 0),
-          gasCostPerKm: config.gasCostPerKm,
-          fuelType: config.fuelType,
-          gasCost: res.gasCost,
-          net: res.net,
-          netPerKm: res.netPerKm,
-          light: res.light
-        });
-        saveJSON(STORAGE_ORDERS, orders);
-        resetMulti();
-        renderOrdersTab();
-        renderSummaryTab();
-        showToast('Recorrido guardado');
-      });
-      resetMulti();
-
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        });
+        window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
       }
 
       const IS_TESTING_ADS = true;
@@ -2104,7 +1962,6 @@
       window.NetoGoAds = {
         initialized: false,
         interstitialReady: false,
-
         async ensureInit() {
           const AdMob = window.Capacitor?.Plugins?.AdMob;
           if (!AdMob || this.initialized) return AdMob;
@@ -2112,55 +1969,35 @@
           this.initialized = true;
           return AdMob;
         },
-
         async initBanner() {
           try {
             const AdMob = await this.ensureInit();
             if (!AdMob) return;
-            await AdMob.showBanner({
-              adId: BANNER_AD_UNIT_ID,
-              position: 'BOTTOM_CENTER',
-              margin: 0,
-              isTesting: IS_TESTING_ADS
-            });
+            await AdMob.showBanner({ adId: BANNER_AD_UNIT_ID, position: 'BOTTOM_CENTER', margin: 0, isTesting: IS_TESTING_ADS });
             const slot = document.getElementById('adBannerSlot');
             if (slot) slot.style.display = 'none';
             this.preloadInterstitial();
-          } catch (e) {
-            console.warn('AdMob banner error:', e);
-          }
+          } catch (e) { console.warn('AdMob banner error:', e); }
         },
-
         async preloadInterstitial() {
           try {
             const AdMob = await this.ensureInit();
             if (!AdMob) return;
-            await AdMob.prepareInterstitial({
-              adId: INTERSTITIAL_AD_UNIT_ID,
-              isTesting: IS_TESTING_ADS
-            });
+            await AdMob.prepareInterstitial({ adId: INTERSTITIAL_AD_UNIT_ID, isTesting: IS_TESTING_ADS });
             this.interstitialReady = true;
-          } catch (e) {
-            this.interstitialReady = false;
-            console.warn('AdMob prepareInterstitial error:', e);
-          }
+          } catch (e) { this.interstitialReady = false; console.warn('AdMob prepareInterstitial error:', e); }
         },
-
         async showInterstitial() {
           try {
             const AdMob = await this.ensureInit();
             if (!AdMob) return;
-            if (!this.interstitialReady) {
-              await this.preloadInterstitial();
-            }
+            if (!this.interstitialReady) await this.preloadInterstitial();
             if (this.interstitialReady) {
               this.interstitialReady = false;
               await AdMob.showInterstitial();
               this.preloadInterstitial();
             }
-          } catch (e) {
-            console.warn('AdMob showInterstitial error:', e);
-          }
+          } catch (e) { console.warn('AdMob showInterstitial error:', e); }
         }
       };
 

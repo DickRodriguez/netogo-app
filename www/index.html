@@ -81,7 +81,7 @@
       <!-- Píldora rápida de costo por km (abre pestaña Gasolina) -->
       <button id="btnGasPill" type="button" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 active:scale-95 transition border border-emerald-200 flex items-center gap-1.5 text-xs font-bold text-emerald-800 shadow-sm">
         <i class="ph-bold ph-gas-pump text-emerald-600 text-sm"></i>
-        <span id="lblGasPill">~$2.200 / 10 km · Corriente</span>
+        <span id="lblGasPill">~$1.600 / 10 km · Corriente</span>
         <i class="ph-bold ph-caret-right text-slate-400 text-[10px]"></i>
       </button>
     </header>
@@ -165,9 +165,6 @@
             <div>
               <label for="orderKm" class="block text-[11px] font-semibold text-slate-700 mb-1">Km totales (recogida + entrega)</label>
               <input type="number" id="orderKm" step="0.1" min="0" inputmode="decimal" autocomplete="off" placeholder="Ej: 4.5" class="w-full bg-white border border-slate-300 rounded-2xl py-2.5 px-3.5 text-sm font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600" />
-              <p class="mt-1 text-[10px] text-slate-400 leading-snug">
-                Puedes anotar el recorrido directo aquí; desliza al evaluador detallado <span class="text-amber-600 font-medium">solo si es necesario</span>.
-              </p>
             </div>
 
             <!-- Evaluador en vivo (Tarjeta 1) -->
@@ -200,6 +197,9 @@
                 <i class="ph-bold ph-eraser text-xl"></i>
               </button>
             </div>
+            <p class="mt-3 text-[11px] font-medium text-slate-800 leading-relaxed">
+              ¿Tu pedido tiene varias recogidas o entregas? También puedes anotarlo aquí. Solo escribe al final todos los kilómetros que recorriste. Desliza al evaluador detallado para registrar pedidos con varios destinatarios, con cada recogida y entrega por separado.
+            </p>
           </div>
 
           <!-- Tarjeta 2: Evaluador detallado / Combo (tramo por tramo) -->
@@ -231,18 +231,18 @@
             <!-- Acumulador progresivo de tramos numerados -->
             <div class="rounded-2xl bg-white border border-slate-200 p-2.5 flex flex-col gap-1.5">
               <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-700">Agrega cada tramo (Tienda o Entrega)</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-700">Agrega cada tramo (Recogida o Entrega)</span>
                 <span id="comboLegsTotalLabel" class="text-[11px] font-extrabold text-sky-700 tabular-nums">0 km</span>
               </div>
               <p class="text-[10px] text-slate-500 leading-snug">
-                Ej: <strong>Tienda 1: 5 km</strong>, <strong>Entrega 1: 4 km</strong>. El total y el conteo se calculan solos.
+                Por ejemplo, <strong>Recogida 1</strong> de 5 km y <strong>Entrega 1</strong> de 4 km. El total se calcula solo.
               </p>
               <div class="pt-0.5">
                 <input type="text" id="comboLegInput" inputmode="decimal" autocomplete="off" placeholder="Km del tramo (ej: 5)" class="w-full bg-slate-50 border border-slate-300 rounded-lg py-2 px-3 text-xs font-bold text-slate-900 focus:outline-none focus:border-sky-600" />
               </div>
               <div class="flex items-center gap-1.5 pt-0.5">
                 <button type="button" id="btnLegKindStore" style="--flash-color: rgba(2, 132, 199, 0.55);" class="flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-sky-600 bg-sky-50 hover:bg-sky-100 text-sky-800 transition">
-                  Tienda (recogida)
+                  Recogida (tienda)
                 </button>
                 <button type="button" id="btnLegKindDelivery" style="--flash-color: rgba(5, 150, 105, 0.55);" class="flex-1 min-h-[36px] py-1.5 px-2 rounded-xl text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition">
                   Entrega (cliente)
@@ -313,7 +313,7 @@
           </span>
         </div>
         <p class="text-xs text-slate-700 leading-relaxed">
-          La app ya funciona desde el primer segundo con un valor base aproximado de <strong class="text-emerald-700" id="lblCurrentGasRate">~$2.200 por 10 km · Corriente</strong>. Puedes dejarlo así o ajustarlo aquí si quieres más precisión para tu moto.
+          La app ya funciona desde el primer segundo con un valor base aproximado de <strong class="text-emerald-700" id="lblCurrentGasRate">~$1.600 por 10 km · Corriente</strong>. Puedes dejarlo así o ajustarlo aquí si quieres más precisión para tu moto.
         </p>
       </section>
 
@@ -630,9 +630,9 @@
 
       const defaultConfig = {
         fuelType: 'Corriente',
-        baseGasCostPerKm: 220,
+        baseGasCostPerKm: 160,
         extraFactor: 1.28,
-        gasCostPerKm: 220,
+        gasCostPerKm: 160,
         calibratedRate: 0,
         greenMin: 1000,
         yellowMin: 600
@@ -655,7 +655,7 @@
 
       let config = { ...defaultConfig, ...loadJSON(STORAGE_CONFIG, defaultConfig) };
       if (!['Corriente', 'Extra', 'Personalizado'].includes(config.fuelType)) config.fuelType = 'Corriente';
-      if (!config.baseGasCostPerKm || config.baseGasCostPerKm <= 0) config.baseGasCostPerKm = config.gasCostPerKm || 220;
+      if (!config.baseGasCostPerKm || config.baseGasCostPerKm <= 0) config.baseGasCostPerKm = config.gasCostPerKm || 160;
       if (!config.extraFactor || config.extraFactor < 1) config.extraFactor = 1.28;
 
       function migrateCalibratedRate() {
@@ -887,10 +887,16 @@
         if (window.NetoGoAds?.showInterstitial) window.NetoGoAds.showInterstitial();
       }
 
-      function evaluateOrder(pay, tip, km) {
+      // Al editar un pedido se usa la gasolina con la que se registró
+      function currentRate() {
+        const editing = orders.find(x => x.id === editingOrderId);
+        return (editing && editing.gasCostPerKm) || config.gasCostPerKm;
+      }
+
+      function evaluateOrder(pay, tip, km, gasRate = currentRate()) {
         const gross = Math.max(0, Number(pay) || 0) + Math.max(0, Number(tip) || 0);
         const safeKm = Math.max(0, Number(km) || 0);
-        const rate = Math.max(0, Number(config.gasCostPerKm) || 0);
+        const rate = Math.max(0, Number(gasRate) || 0);
         const gasCost = Math.round(safeKm * rate);
         const net = gross - gasCost;
         const netPerKm = safeKm > 0 ? Math.round(net / safeKm) : 0;
@@ -1012,8 +1018,8 @@
         comboLegsChips.innerHTML = comboLegs.map((leg, idx) => {
           const isStore = leg.kind === 'store';
           if (isStore) storeIdx++;
-          else deliveryIdx++;
-          const tag = isStore ? `Tienda ${storeIdx}` : `Entrega ${deliveryIdx}`;
+          else if (leg.kind === 'delivery') deliveryIdx++;
+          const tag = isStore ? `Recogida ${storeIdx}` : leg.kind === 'delivery' ? `Entrega ${deliveryIdx}` : 'Recorrido guardado';
           const cls = isStore
             ? 'bg-sky-50 border-sky-200 text-sky-800'
             : 'bg-emerald-50 border-emerald-200 text-emerald-800';
@@ -1056,6 +1062,7 @@
       }
 
       function resetComboState(clearKmField = true) {
+        const hadLegs = comboLegs.length > 0;
         orderStopCount = 1;
         orderStoreCount = 1;
         orderMultiStore = false;
@@ -1064,7 +1071,7 @@
         if (comboPay) comboPay.value = '';
         if (comboTip) comboTip.value = '';
         if (comboLegInput) comboLegInput.value = '';
-        if (clearKmField && orderKm) orderKm.value = '';
+        if (clearKmField && orderKm && hadLegs) orderKm.value = '';
         renderComboLegs();
         renderOrderTypeSelector();
         updateLiveEvaluator();
@@ -1115,18 +1122,20 @@
           const pay = Math.max(0, Number(o.pay) || 0);
           const tip = Math.max(0, Number(o.tip) || 0);
           const km = Math.max(0, Number(o.km) || 0);
-          const res = evaluateOrder(pay, tip, km);
+          const rate = o.gasCostPerKm || config.gasCostPerKm;
+          const fuelType = o.fuelType || config.fuelType;
+          const res = evaluateOrder(pay, tip, km, rate);
           if (
             o.gross !== res.gross ||
-            o.gasCostPerKm !== config.gasCostPerKm ||
-            o.fuelType !== config.fuelType ||
+            o.gasCostPerKm !== rate ||
+            o.fuelType !== fuelType ||
             o.gasCost !== res.gasCost ||
             o.net !== res.net ||
             o.netPerKm !== res.netPerKm ||
             o.light !== res.light
           ) {
             changed = true;
-            return { ...o, pay, tip, gross: res.gross, km, gasCostPerKm: config.gasCostPerKm, fuelType: config.fuelType, gasCost: res.gasCost, net: res.net, netPerKm: res.netPerKm, light: res.light };
+            return { ...o, pay, tip, gross: res.gross, km, gasCostPerKm: rate, fuelType, gasCost: res.gasCost, net: res.net, netPerKm: res.netPerKm, light: res.light };
           }
           return o;
         });
@@ -1156,11 +1165,12 @@
         const stopCount = isCombo ? orderStopCount : 1;
         const storeCount = isCombo ? orderStoreCount : 1;
         const multiStore = isCombo ? orderMultiStore : false;
+        const legs = isCombo ? comboLegs.map(leg => ({ ...leg })) : null;
 
         if (editingOrderId !== null) {
           const idx = orders.findIndex(x => x.id === editingOrderId);
           if (idx !== -1) {
-            orders[idx] = { ...orders[idx], pay, tip, gross: res.gross, km, stopCount, storeCount, multiStore, gasCostPerKm: config.gasCostPerKm, fuelType: config.fuelType, gasCost: res.gasCost, net: res.net, netPerKm: res.netPerKm, light: res.light };
+            orders[idx] = { ...orders[idx], pay, tip, gross: res.gross, km, stopCount, storeCount, multiStore, legs, gasCostPerKm: currentRate(), fuelType: orders[idx].fuelType || config.fuelType, gasCost: res.gasCost, net: res.net, netPerKm: res.netPerKm, light: res.light };
             saveJSON(STORAGE_ORDERS, orders);
             if (orderPay) orderPay.value = '';
             if (orderTip) orderTip.value = '';
@@ -1176,7 +1186,7 @@
           setEditingMode(null);
         }
 
-        orders.push({ id: Date.now(), date: getTodayISO(), pay, tip, gross: res.gross, km, stopCount, storeCount, multiStore, gasCostPerKm: config.gasCostPerKm, fuelType: config.fuelType, gasCost: res.gasCost, net: res.net, netPerKm: res.netPerKm, light: res.light });
+        orders.push({ id: Date.now(), date: getTodayISO(), pay, tip, gross: res.gross, km, stopCount, storeCount, multiStore, legs, gasCostPerKm: config.gasCostPerKm, fuelType: config.fuelType, gasCost: res.gasCost, net: res.net, netPerKm: res.netPerKm, light: res.light });
         saveJSON(STORAGE_ORDERS, orders);
         if (orderPay) orderPay.value = '';
         if (orderTip) orderTip.value = '';
@@ -1333,7 +1343,7 @@
             const id = Number(btn.getAttribute('data-edit-id'));
             const target = orders.find(x => x.id === id);
             if (!target) return;
-            const isComboOrder = (Number(target.stopCount) || 1) > 1 || (Number(target.storeCount) || 1) > 1 || Boolean(target.multiStore);
+            const isComboOrder = Array.isArray(target.legs) || (Number(target.stopCount) || 1) > 1 || (Number(target.storeCount) || 1) > 1 || Boolean(target.multiStore);
             setEditingMode(id);
             if (isComboOrder) {
               orderStopCount = Math.min(5, Math.max(1, Number(target.stopCount) || 1));
@@ -1341,7 +1351,9 @@
               orderMultiStore = Boolean(target.multiStore) || orderStoreCount > 1;
               if (comboPay) comboPay.value = formatMoneyInput(target.pay);
               if (comboTip) comboTip.value = formatMoneyInput(target.tip);
-              comboLegs = target.km > 0 ? [{ kind: 'delivery', km: roundKm(target.km) }] : [];
+              comboLegs = Array.isArray(target.legs)
+                ? target.legs.map(leg => ({ ...leg }))
+                : target.km > 0 ? [{ kind: 'total', km: roundKm(target.km) }] : [];
               renderComboLegs();
               renderOrderTypeSelector();
               goToSlide(1);
@@ -1708,8 +1720,8 @@
           }
         });
       }
-      if (btnCalFuelCorriente) btnCalFuelCorriente.addEventListener('click', () => { calSelectedFuel = 'Corriente'; renderGasTab(); });
-      if (btnCalFuelExtra) btnCalFuelExtra.addEventListener('click', () => { calSelectedFuel = 'Extra'; renderGasTab(); });
+      if (btnCalFuelCorriente) btnCalFuelCorriente.addEventListener('click', () => { calSelectedFuel = 'Corriente'; calibration.fuelType = calSelectedFuel; saveJSON(STORAGE_CAL, calibration); renderGasTab(); });
+      if (btnCalFuelExtra) btnCalFuelExtra.addEventListener('click', () => { calSelectedFuel = 'Extra'; calibration.fuelType = calSelectedFuel; saveJSON(STORAGE_CAL, calibration); renderGasTab(); });
 
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1859,11 +1871,13 @@
           let gross = 0, gas = 0, net = 0, km = 0, g = 0;
           dayOrders.forEach(o => { gross += o.gross; gas += o.gasCost; net += o.net; km += o.km; if (o.light === 'green') g++; });
           const pct = dayOrders.length ? Math.round((g / dayOrders.length) * 100) : 0;
+          const fuels = [...new Set(dayOrders.map(o => o.fuelType || config.fuelType))];
+          const fuelLabel = fuels.map(f => f === 'Personalizado' ? 'Calibrada' : f).join(' y ') || 'sin pedidos';
           const text = [
             `📊 NetoGo • ${dateStr}`,
             `• Pedidos: ${dayOrders.length} (${pct}% rentables)`,
             `• Bruto: ${formatCOP(gross)}`,
-            `• Gasolina est.: ${formatCOP(gas)} (${config.fuelType} · ${formatPer10Km(config.gasCostPerKm)})`,
+            `• Gasolina est.: ${formatCOP(gas)} (${fuelLabel})`,
             `• Total km: ${km.toFixed(1)} km`,
             `• GANANCIA NETA: ${formatCOP(net)}`
           ].join('\n');
@@ -1941,6 +1955,29 @@
           showToast('Todos los pedidos fueron borrados', 'info');
         });
       }
+
+      // Guardar los ajustes de gasolina al salir de cada casilla
+      if (manualGasRate) manualGasRate.addEventListener('change', () => {
+        const val = parseMoney(manualGasRate.value);
+        if (val > 0 && val !== Math.round(config.baseGasCostPerKm)) btnSaveManualGas.click();
+      });
+      if (extraFactorInput) extraFactorInput.addEventListener('change', () => {
+        const val = Number(extraFactorInput.value);
+        if (val >= 1 && val <= 3 && val !== config.extraFactor) btnSaveExtraFactor.click();
+      });
+      [cfgGreenMin, cfgYellowMin].forEach(el => {
+        if (el) el.addEventListener('change', () => {
+          const gMin = parseMoney(cfgGreenMin.value);
+          const yMin = parseMoney(cfgYellowMin.value);
+          if (gMin <= yMin) return;
+          config.greenMin = gMin;
+          config.yellowMin = yMin;
+          saveJSON(STORAGE_CONFIG, config);
+          recalculateOrdersWithCurrentRules();
+          updateLiveEvaluator();
+          renderOrdersTab();
+        });
+      });
 
       if (orderDateBadge) orderDateBadge.textContent = getTodayISO();
       renderComboLegs();

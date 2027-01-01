@@ -99,6 +99,11 @@
     @media (prefers-reduced-motion: reduce) {
       .goal-glow-daily, .goal-glow-weekly, .goal-glow-daily > div, .goal-glow-weekly > div { animation: none; }
     }
+    .country-panel { transform: translateY(100%); transition: transform .35s cubic-bezier(.22,1,.36,1); }
+    #countrySheet.open { opacity: 1; pointer-events: auto; }
+    #countrySheet.open .country-panel { transform: translateY(0); }
+    body { animation: appFade .35s ease-out; transition: opacity .25s ease; }
+    @keyframes appFade { from { opacity: 0; } to { opacity: 1; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center pb-28 bg-[#f4f6f8] text-slate-900">
@@ -114,7 +119,8 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-lg font-extrabold tracking-tight leading-none text-slate-900">Neto<span class="text-emerald-600">Go</span></h1>
-          <p class="text-[11px] text-slate-500 mt-0.5">Colombia (COP)</p>
+          <button type="button" id="btnCountry" class="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 whitespace-nowrap active:scale-95 transition"></button>
+          <select id="countrySelect" class="hidden" aria-hidden="true"></select>
         </div>
       </div>
 
@@ -701,6 +707,16 @@
     </main>
   </div>
 
+  <!-- Hoja para elegir país -->
+  <div id="countrySheet" class="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/40 opacity-0 pointer-events-none transition-opacity duration-300">
+    <div class="country-panel w-full max-w-md rounded-t-3xl bg-white p-4 pb-20 shadow-2xl">
+      <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200"></div>
+      <h2 class="text-sm font-extrabold text-slate-900">¿Dónde repartes?</h2>
+      <p class="text-[11px] text-slate-500 mb-3">La moneda y la gasolina se ajustan a tu país.</p>
+      <div id="countryList" class="flex flex-col gap-2"></div>
+    </div>
+  </div>
+
   <!-- Toast de notificaciones (ajustado a pantallas angostas y multicapa) -->
   <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-slate-700 text-white text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-300 w-max max-w-[calc(100vw-24px)] whitespace-normal text-center">
     <i id="toastIcon" class="ph-bold ph-check-circle text-emerald-400 text-lg shrink-0"></i>
@@ -763,7 +779,7 @@
 
       let config = { ...defaultConfig, ...loadJSON(STORAGE_CONFIG, defaultConfig) };
       if (!['Corriente', 'Extra', 'Personalizado'].includes(config.fuelType)) config.fuelType = 'Corriente';
-      if (!config.baseGasCostPerKm || config.baseGasCostPerKm <= 0) config.baseGasCostPerKm = config.gasCostPerKm || 160;
+      if ((!config.country || config.country === 'CO') && (!config.baseGasCostPerKm || config.baseGasCostPerKm <= 0)) config.baseGasCostPerKm = config.gasCostPerKm || 160;
       if (!config.extraFactor || config.extraFactor < 1) config.extraFactor = 1.28;
 
       function migrateCalibratedRate() {
@@ -774,10 +790,27 @@
       }
       migrateCalibratedRate();
 
+      // presets: costo por km (100-125cc, 150-160cc, 200cc+) = precio del galón / 100, 73 y 52 km (dic. 2026)
+      const COUNTRIES = {
+        CO: { name: 'Colombia', cur: 'COP', dec: 0, fuels: ['Corriente', 'Extra'], presets: [160, 220, 310], factor: 1.28, green: 1000, yellow: 600 },
+        PE: { name: 'Perú', cur: 'PEN', dec: 2, fuels: ['Regular', 'Premium'], presets: [0.19, 0.26, 0.37], factor: 1.06, green: 0.90, yellow: 0.55 },
+        EC: { name: 'Ecuador', cur: 'USD', dec: 2, fuels: ['Extra', 'Súper'], presets: [0.031, 0.042, 0.059], factor: 1.53, green: 0.25, yellow: 0.15 },
+        DO: { name: 'Rep. Dominicana', cur: 'DOP', dec: 2, fuels: ['Regular', 'Premium'], presets: [3.18, 4.35, 6.11], factor: 1.14, green: 15, yellow: 9 },
+        VE: { name: 'Venezuela', cur: 'USD', dec: 2, fuels: ['Gasolina 95', 'Premium 97'], presets: [0.019, 0.026, 0.036], factor: 2, green: 0.25, yellow: 0.15 }
+      };
+      const country = COUNTRIES[config.country] ? config.country : 'CO';
+      const { cur: CUR, dec: DEC } = COUNTRIES[country];
+      const SCALE = 10 ** DEC; // los montos se guardan en la unidad mínima (pesos o centavos)
+      const roundRate = (v) => DEC ? Math.round(v * 100) / 100 : Math.round(v);
+      const [p1, p2, p3] = COUNTRIES[country].presets.map(v => roundRate(v * SCALE));
+      Object.assign(BASE_PRESETS, { '125': p1, '160': p2, '200': p3 });
+      // Nombre de cada gasolina en el país elegido
+      const [FUEL_A, FUEL_B] = COUNTRIES[country].fuels;
+      const localize = (text) => country === 'CO' ? text : String(text).replace(/Corriente|\bExtra\b/g, m => m === 'Corriente' ? FUEL_A : FUEL_B);
       function getEffectiveGasRate() {
-        if (config.fuelType === 'Personalizado') return Math.round(config.calibratedRate);
-        if (config.fuelType === 'Extra') return Math.round(config.baseGasCostPerKm * config.extraFactor);
-        return Math.round(config.baseGasCostPerKm);
+        if (config.fuelType === 'Personalizado') return roundRate(config.calibratedRate);
+        if (config.fuelType === 'Extra') return roundRate(config.baseGasCostPerKm * config.extraFactor);
+        return roundRate(config.baseGasCostPerKm);
       }
       config.gasCostPerKm = getEffectiveGasRate();
 
@@ -960,20 +993,24 @@
       const toastIcon = document.getElementById('toastIcon');
       let toastTimer = null;
 
-      const copFmt = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
-      const numFmt = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
-      const formatCOP = (val) => copFmt.format(Math.round(val || 0));
-      const formatPer10Km = (ratePerKm) => `~$${numFmt.format(Math.round(ratePerKm * 10))} / 10 km`;
+      const LOCALE = 'es-' + country;
+      const copFmt = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CUR, minimumFractionDigits: 0, maximumFractionDigits: DEC });
+      const numFmt = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: DEC });
+      const formatCOP = (val) => copFmt.format(Math.round(val || 0) / SCALE);
+      const formatPer10Km = (ratePerKm) => `~${formatCOP(ratePerKm * 10)} / 10 km`;
+      const formatRate = (r) => r > 0 ? new Intl.NumberFormat(LOCALE, { maximumFractionDigits: DEC ? 4 : 0 }).format(r / SCALE) : '';
+      const parseRate = (v) => DEC ? (Number(String(v || '').replace(',', '.')) || 0) * SCALE : parseMoney(v);
       const parseMoney = (val) => {
-        const digits = String(val || '').replace(/\D/g, '');
-        return digits ? parseInt(digits, 10) : 0;
+        const text = String(val || '').replace(/[^0-9.,]/g, '');
+        const i = Math.max(text.lastIndexOf('.'), text.lastIndexOf(','));
+        const hasDecimals = DEC > 0 && i >= 0 && text.length - i - 1 <= DEC;
+        const whole = (hasDecimals ? text.slice(0, i) : text).replace(/\D/g, '');
+        return Math.round(Number(`${whole || 0}.${hasDecimals ? text.slice(i + 1) : 0}`) * SCALE);
       };
-      const formatMoneyInput = (val) => {
-        const num = parseMoney(val);
-        return num > 0 ? numFmt.format(num) : '';
-      };
+      const formatMoneyInput = (val) => val > 0 ? numFmt.format(val / SCALE) : '';
       const attachMoneyFormatter = (inputEl) => {
         if (!inputEl) return;
+        if (DEC) { inputEl.setAttribute('inputmode', 'decimal'); return; }
         inputEl.addEventListener('input', () => {
           const digits = inputEl.value.replace(/\D/g, '');
           inputEl.value = digits ? numFmt.format(parseInt(digits, 10)) : '';
@@ -994,7 +1031,7 @@
 
       function showToast(message, type = 'success') {
         if (!toast || !toastMsg || !toastIcon) return;
-        toastMsg.textContent = message;
+        toastMsg.textContent = localize(message);
         toastIcon.className = type === 'error'
           ? 'ph-bold ph-warning-circle text-rose-400 text-lg shrink-0'
           : type === 'info'
@@ -1039,7 +1076,7 @@
         const net = gross - gasCost;
         const netPerKm = safeKm > 0 ? Math.round(net / safeKm) : 0;
         let light = 'idle';
-        if (safeKm > 0 && gross > 0) {
+        if (safeKm > 0 && gross > 0 && rate > 0 && config.greenMin > 0) {
           if (netPerKm >= config.greenMin) light = 'green';
           else if (netPerKm >= config.yellowMin) light = 'yellow';
           else light = 'red';
@@ -1051,7 +1088,7 @@
         if (!box || !dot || !label || !netPerKmEl || !gasEl || !netEl) return;
         gasEl.textContent = formatCOP(res.gasCost);
         netEl.textContent = formatCOP(res.net);
-        netPerKmEl.textContent = km > 0 ? `${formatCOP(res.netPerKm)} / km` : '$ 0 / km';
+        netPerKmEl.textContent = km > 0 ? `${formatCOP(res.netPerKm)} / km` : `${formatCOP(0)} / km`;
 
         if (res.light === 'green') {
           box.className = 'rounded-2xl bg-emerald-50 border border-emerald-300 p-3.5 transition-all';
@@ -1301,6 +1338,11 @@
           return;
         }
 
+        if (!(currentRate() > 0 && config.greenMin > 0)) {
+          showToast('Primero configura gasolina y semáforo en la pestaña Gasolina', 'error');
+          return;
+        }
+
         const res = evaluateOrder(pay, tip, km);
         const stopCount = isCombo ? orderStopCount : 1;
         const storeCount = isCombo ? orderStoreCount : 1;
@@ -1386,7 +1428,7 @@
         });
       }
 
-      [orderPay, orderTip, comboPay, comboTip, manualGasRate, calAmount, calExtra, cfgGreenMin, cfgYellowMin].forEach(attachMoneyFormatter);
+      [orderPay, orderTip, comboPay, comboTip, calAmount, calExtra, cfgGreenMin, cfgYellowMin].forEach(attachMoneyFormatter);
       [orderPay, orderTip, orderKm, comboPay, comboTip].forEach(el => {
         if (el) el.addEventListener('input', updateLiveEvaluator);
       });
@@ -1592,7 +1634,7 @@
 
         if (lblGasPill) lblGasPill.textContent = `${formatPer10Km(effectiveRate)} · ${displayFuel}`;
         if (lblCurrentGasRate) lblCurrentGasRate.textContent = `${formatPer10Km(effectiveRate)} (${displayFuel})`;
-        if (manualGasRate) manualGasRate.value = formatMoneyInput(Math.round(config.baseGasCostPerKm));
+        if (manualGasRate) manualGasRate.value = formatRate(config.baseGasCostPerKm);
         if (extraFactorInput) extraFactorInput.value = Number(config.extraFactor).toFixed(2);
         if (cfgGreenMin) cfgGreenMin.value = formatMoneyInput(config.greenMin);
         if (cfgYellowMin) cfgYellowMin.value = formatMoneyInput(config.yellowMin);
@@ -1622,10 +1664,13 @@
 
         document.querySelectorAll('.preset-btn').forEach(btn => {
           const val = BASE_PRESETS[btn.getAttribute('data-cc')];
-          btn.className = (val === Math.round(config.baseGasCostPerKm) && fuel !== 'Personalizado')
+          btn.className = (val === roundRate(config.baseGasCostPerKm) && fuel !== 'Personalizado')
             ? 'preset-btn py-3 px-1.5 rounded-2xl bg-emerald-50 border border-emerald-500 text-center transition active:scale-95'
             : 'preset-btn py-3 px-1.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-center transition active:scale-95';
         });
+
+        [lblGasPill, lblCurrentGasRate, badgeStep1].forEach(el => { if (el) el.textContent = localize(el.textContent); });
+        if (fuelModeHint) fuelModeHint.innerHTML = localize(fuelModeHint.innerHTML);
 
         if (btnCalFuelCorriente && btnCalFuelExtra) {
           if (calSelectedFuel === 'Corriente') {
@@ -1740,7 +1785,7 @@
             <text x="168" y="68" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">Sin datos para graficar</text>
           `;
           if (sumChartDetailLabel) sumChartDetailLabel.textContent = 'Sin registros';
-          if (sumChartDetailValue) { sumChartDetailValue.textContent = '$ 0'; sumChartDetailValue.className = 'font-extrabold text-slate-500 tabular-nums'; }
+          if (sumChartDetailValue) { sumChartDetailValue.textContent = formatCOP(0); sumChartDetailValue.className = 'font-extrabold text-slate-500 tabular-nums'; }
           return;
         }
 
@@ -1757,7 +1802,8 @@
 
         const gridLines = [0, 0.5, 1].map(t => {
           const v = minV + (maxV - minV) * t, y = padT + plotH - t * plotH;
-          const kLabel = Math.abs(v) >= 1000 ? `$${Math.round(v / 1000)}k` : `$${Math.round(v)}`;
+          const u = v / SCALE;
+          const kLabel = Math.abs(u) >= 1000 ? `${Math.round(u / 1000)}k` : `${Math.round(u)}`;
           return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1" /><text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="8.5" font-weight="600">${kLabel}</text>`;
         }).join('');
 
@@ -1940,8 +1986,8 @@
 
       if (btnSaveManualGas) {
         btnSaveManualGas.addEventListener('click', () => {
-          const val = parseMoney(manualGasRate ? manualGasRate.value : 0);
-          if (val <= 0) { showToast('Ingresa un valor válido en COP por km', 'error'); return; }
+          const val = parseRate(manualGasRate ? manualGasRate.value : 0);
+          if (val <= 0) { showToast('Ingresa un costo válido por km', 'error'); return; }
           config.baseGasCostPerKm = val;
           if (config.fuelType === 'Personalizado') config.fuelType = 'Corriente';
           config.gasCostPerKm = getEffectiveGasRate();
@@ -1989,7 +2035,7 @@
           const dist = endKm - calibration.startKm;
           if (parseMoney(calExtra ? calExtra.value : 0) > 0) { showToast('Toca "Anotar" o borra ese valor', 'error'); return; }
           if (dist <= 0) { showToast('El km final debe ser mayor al inicial', 'error'); return; }
-          const rate = Math.round((calibration.amount + (calibration.extra || 0)) / dist);
+          const rate = roundRate((calibration.amount + (calibration.extra || 0)) / dist);
           config.fuelType = 'Personalizado'; config.calibratedRate = rate; config.gasCostPerKm = rate;
           saveJSON(STORAGE_CONFIG, config);
           recalculateOrdersWithCurrentRules();
@@ -2080,7 +2126,7 @@
             `📊 NetoGo • ${dateStr}`,
             `• Pedidos: ${dayOrders.length} (${pct}% rentables)`,
             `• Bruto: ${formatCOP(gross)}`,
-            `• Gasolina est.: ${formatCOP(gas)} (${fuelLabel})`,
+            `• Gasolina est.: ${formatCOP(gas)} (${localize(fuelLabel)})`,
             `• Total km: ${km.toFixed(1)} km`,
             `• GANANCIA NETA: ${formatCOP(net)}`
           ].join('\n');
@@ -2099,8 +2145,8 @@
       if (btnExportCSV) {
         btnExportCSV.addEventListener('click', () => {
           if (orders.length === 0) { showToast('No hay pedidos para exportar', 'error'); return; }
-          const headers = ['Fecha', 'Tipo Pedido', 'Pago COP', 'Propina COP', 'Bruto COP', 'Km', 'Costo/km', 'Gasolina COP', 'Neto COP', 'Neto/km', 'Semaforo'];
-          const rows = orders.map(o => [o.date, `"${formatOrderRouteLabel(o.stopCount, o.multiStore, o.storeCount)}"`, o.pay, o.tip, o.gross, o.km, o.gasCostPerKm, o.gasCost, o.net, o.netPerKm, o.light].join(','));
+          const headers = ['Fecha', 'Tipo Pedido', `Pago ${CUR}`, `Propina ${CUR}`, `Bruto ${CUR}`, 'Km', 'Costo/km', `Gasolina ${CUR}`, `Neto ${CUR}`, 'Neto/km', 'Semaforo'];
+          const rows = orders.map(o => [o.date, `"${formatOrderRouteLabel(o.stopCount, o.multiStore, o.storeCount)}"`, o.pay / SCALE, o.tip / SCALE, o.gross / SCALE, o.km, o.gasCostPerKm / SCALE, o.gasCost / SCALE, o.net / SCALE, o.netPerKm / SCALE, o.light].join(','));
           const url = URL.createObjectURL(new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }));
           const a = document.createElement('a'); a.href = url; a.download = `NetoGo_Pedidos_${getTodayISO()}.csv`;
           document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
@@ -2138,6 +2184,7 @@
               saveJSON(STORAGE_ORDERS, orders); saveJSON(STORAGE_CONFIG, config); saveJSON(STORAGE_CAL, calibration); saveJSON(STORAGE_GOALS, goals);
               recalculateOrdersWithCurrentRules(); renderGasTab(); updateLiveEvaluator(); renderOrdersTab(); renderSummaryTab(); renderGoals();
               showToast(`Datos recuperados (${orders.length} pedidos)`);
+              if ((config.country || 'CO') !== country) location.reload();
             } catch { showToast('No se pudo leer la copia de datos', 'error'); }
           };
           reader.readAsText(file);
@@ -2161,7 +2208,7 @@
       }
 
       if (manualGasRate) manualGasRate.addEventListener('change', () => {
-        const val = parseMoney(manualGasRate.value);
+        const val = parseRate(manualGasRate.value);
         if (val > 0 && val !== Math.round(config.baseGasCostPerKm)) btnSaveManualGas.click();
       });
       if (extraFactorInput) extraFactorInput.addEventListener('change', () => {
@@ -2181,6 +2228,66 @@
           renderOrdersTab();
         });
       });
+
+      // Selector de país y textos según la moneda
+      const countrySelect = document.getElementById('countrySelect');
+      if (countrySelect) {
+        countrySelect.innerHTML = Object.entries(COUNTRIES).map(([k, c]) => `<option value="${k}">${c.name} (${c.cur})</option>`).join('');
+        countrySelect.value = country;
+        countrySelect.addEventListener('change', () => {
+          if (orders.length) {
+            countrySelect.value = country;
+            showToast('Para cambiar de país borra primero tus datos', 'error');
+            return;
+          }
+          const next = COUNTRIES[countrySelect.value];
+          const scale = 10 ** next.dec;
+          const rate = Math.round(next.presets[0] * scale * 100) / 100;
+          saveJSON(STORAGE_CONFIG, { ...defaultConfig, country: countrySelect.value, baseGasCostPerKm: rate, gasCostPerKm: rate, extraFactor: next.factor, greenMin: Math.round(next.green * scale), yellowMin: Math.round(next.yellow * scale) });
+          saveJSON(STORAGE_GOALS, { daily: 0, weekly: 0 });
+          saveJSON(STORAGE_CAL, { active: false, amount: 0, startKm: 0 });
+          document.body.style.opacity = '0';
+          setTimeout(() => location.reload(), 250);
+        });
+      }
+      const btnCountry = document.getElementById('btnCountry');
+      const countrySheet = document.getElementById('countrySheet');
+      const countryList = document.getElementById('countryList');
+      if (btnCountry && countrySheet && countryList) {
+        const flag = (code) => String.fromCodePoint(...[...code].map(ch => 127397 + ch.charCodeAt(0)));
+        btnCountry.textContent = `${flag(country)} ${COUNTRIES[country].cur} ▾`;
+        btnCountry.setAttribute('aria-label', `País: ${COUNTRIES[country].name}. Cambiar`);
+        countryList.innerHTML = Object.entries(COUNTRIES).map(([k, c]) => `
+          <button type="button" data-country="${k}" class="flex items-center justify-between rounded-2xl border px-3.5 py-3 text-sm font-bold ${k === country ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-700'}">
+            <span>${flag(k)}&nbsp; ${c.name}</span><span class="text-[11px] text-slate-400">${c.cur}</span>
+          </button>`).join('');
+        btnCountry.addEventListener('click', () => countrySheet.classList.add('open'));
+        countrySheet.addEventListener('click', (e) => {
+          const option = e.target.closest('[data-country]');
+          if (!option && e.target !== countrySheet) return;
+          countrySheet.classList.remove('open');
+          if (option && option.dataset.country !== country) {
+            countrySelect.value = option.dataset.country;
+            countrySelect.dispatchEvent(new Event('change'));
+          }
+        });
+      }
+      if (country !== 'CO') {
+        const symbol = copFmt.formatToParts(0).find(p => p.type === 'currency').value;
+        document.querySelectorAll('label, span').forEach(el => {
+          if (el.children.length) return;
+          if (el.textContent.trim() === '$') el.textContent = symbol;
+          else el.textContent = el.textContent.replace('pesos COP', CUR).replace('(COP)', `(${CUR})`);
+        });
+        document.querySelectorAll('input[inputmode]').forEach(el => {
+          if (/[0-9]\.[0-9]{3}|COP/.test(el.placeholder)) el.placeholder = '';
+          if (el.previousElementSibling?.textContent === symbol) el.style.paddingLeft = '3rem';
+        });
+        document.querySelectorAll('button, label, p, span, strong').forEach(el => {
+          if (!el.children.length && el.id !== 'lblExtra') el.textContent = localize(el.textContent).replace('1.28', String(COUNTRIES[country].factor));
+        });
+        if (!(config.gasCostPerKm > 0 && config.greenMin > 0)) showToast('Configura tu costo por km y tu semáforo en Gasolina', 'info');
+      }
 
       if (orderDateBadge) orderDateBadge.textContent = getTodayISO();
       renderComboLegs();

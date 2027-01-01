@@ -107,7 +107,7 @@
 
     <!-- Selector de 3 pestañas -->
     <nav class="px-4 pt-3 bg-white/95 backdrop-blur pb-2">
-      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl border border-slate-200">
+      <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-2xl border border-slate-200">
         <button id="tabOrders" type="button" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm transition">
           <i class="ph-bold ph-traffic-signal text-base shrink-0"></i> Pedidos
         </button>
@@ -116,6 +116,9 @@
         </button>
         <button id="tabSummary" type="button" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition">
           <i class="ph-bold ph-chart-bar text-base shrink-0"></i> Resumen
+        </button>
+        <button id="tabGoals" type="button" class="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 transition">
+          <i class="ph-bold ph-target text-base shrink-0"></i> Metas
         </button>
       </div>
     </nav>
@@ -137,7 +140,24 @@
             <p id="todayGreenPct" class="text-xl font-extrabold text-emerald-700 mt-0.5 tabular-nums">0%</p>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-2 mt-3.5 pt-3 border-t border-slate-200">
+        <!-- Indicador mínimo: una sola etiqueta y las dos líneas de progreso -->
+        <div class="mt-2.5 mb-1 flex items-center gap-2.5" aria-label="Progreso de metas">
+          <span class="w-[38px] shrink-0 text-[9px] font-semibold text-slate-500">Metas</span>
+          <div class="flex-1 max-w-[68.5%] flex flex-col justify-center gap-[4px]">
+            <div id="homeDailyProgress" class="h-[2px] w-full bg-slate-200 rounded-full overflow-hidden" role="progressbar" aria-label="Meta diaria" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="homeDailyBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width:0%"></div>
+            </div>
+            <div id="homeWeeklyProgress" class="h-[2px] w-full bg-slate-200 rounded-full overflow-hidden" role="progressbar" aria-label="Meta semanal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="homeWeeklyBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+        <span id="homeDailyAmount" class="hidden"></span>
+        <span id="homeDailyStatus" class="hidden"></span>
+        <span id="homeWeeklyAmount" class="hidden"></span>
+        <span id="homeWeeklyStatus" class="hidden"></span>
+
+        <div class="grid grid-cols-3 gap-2 mt-2.5 pt-3 border-t border-slate-200">
           <div class="min-w-0">
             <p class="text-[10px] text-slate-500">Bruto</p>
             <p id="todayGross" class="text-xs font-bold text-slate-800 tabular-nums truncate">$ 0</p>
@@ -486,7 +506,50 @@
     </main>
 
     <!-- =========================================================
-         PESTAÑA 3: RESUMEN (DÍA Y MES)
+         PESTAÑA 3: METAS DIARIAS Y SEMANALES
+    ========================================================== -->
+    <main id="viewGoals" class="p-4 pt-4 flex-1 flex-col gap-5 hidden min-w-0">
+      <section class="rounded-3xl bg-gradient-to-br from-sky-50 via-white to-emerald-50 border border-sky-200 p-4 shadow-sm">
+        <p class="text-[10px] uppercase tracking-wider font-bold text-sky-700">Organiza tus ganancias</p>
+        <h2 class="text-xl font-extrabold text-slate-900 mt-1">Metas de NetoGo</h2>
+        <p class="text-xs text-slate-600 mt-1 leading-relaxed">Define cuánto quieres ganar después de descontar la gasolina. El progreso se actualiza automáticamente al guardar, editar o eliminar pedidos.</p>
+      </section>
+
+      <section class="rounded-3xl bg-white border border-slate-200 p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2"><i class="ph-bold ph-sun text-amber-500 text-lg"></i> Meta diaria</h3>
+          <span class="text-[10px] font-semibold text-slate-500">Ganancia neta de hoy</span>
+        </div>
+        <label for="goalDailyInput" class="text-[11px] font-semibold text-slate-700">¿Cuánto quieres ganar al día? (COP)</label>
+        <div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 font-bold text-sm">$</span><input id="goalDailyInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 50.000" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-3 pl-7 pr-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600" /></div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+          <div class="flex items-end justify-between gap-2"><div><p class="text-[10px] text-slate-500">Acumulado hoy</p><p id="goalDailyCurrent" class="text-lg font-extrabold text-slate-900 tabular-nums">$ 0</p></div><p id="goalDailyPercent" class="text-lg font-extrabold text-emerald-700 tabular-nums">0%</p></div>
+          <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden mt-2"><div id="goalDailyBar" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div></div>
+          <p id="goalDailyRemaining" class="text-[11px] text-slate-600 mt-2">Define una meta para comenzar.</p>
+        </div>
+      </section>
+
+      <section class="rounded-3xl bg-white border border-slate-200 p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2"><i class="ph-bold ph-calendar-week text-sky-600 text-lg"></i> Meta semanal</h3>
+          <span id="goalWeekRange" class="text-[10px] font-semibold text-slate-500 text-right"></span>
+        </div>
+        <label for="goalWeeklyInput" class="text-[11px] font-semibold text-slate-700">¿Cuánto quieres ganar de lunes a domingo? (COP)</label>
+        <div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-700 font-bold text-sm">$</span><input id="goalWeeklyInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 350.000" class="w-full bg-slate-50 border border-slate-300 rounded-2xl py-3 pl-7 pr-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600" /></div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+          <div class="flex items-end justify-between gap-2"><div><p class="text-[10px] text-slate-500">Acumulado esta semana</p><p id="goalWeeklyCurrent" class="text-lg font-extrabold text-slate-900 tabular-nums">$ 0</p></div><p id="goalWeeklyPercent" class="text-lg font-extrabold text-sky-700 tabular-nums">0%</p></div>
+          <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden mt-2"><div id="goalWeeklyBar" class="h-full bg-sky-500 rounded-full transition-all" style="width:0%"></div></div>
+          <p id="goalWeeklyRemaining" class="text-[11px] text-slate-600 mt-2">Define una meta para comenzar.</p>
+          <p class="text-[10px] text-slate-400 mt-2">Se suman las ganancias netas de todos los pedidos registrados de lunes a domingo.</p>
+        </div>
+      </section>
+
+      <button id="btnSaveGoals" type="button" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold text-sm flex items-center justify-center gap-2 transition shadow-sm"><i class="ph-bold ph-floppy-disk text-lg"></i> Guardar mis metas</button>
+      <p class="text-[10px] text-center text-slate-400">Tus metas quedan guardadas en este dispositivo y se incluyen en la copia de seguridad de NetoGo.</p>
+    </main>
+
+    <!-- =========================================================
+         PESTAÑA 4: RESUMEN (DÍA Y MES)
     ========================================================== -->
     <main id="viewSummary" class="p-4 pt-4 flex-1 flex-col gap-6 hidden min-w-0">
       <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl border border-slate-200">
@@ -635,6 +698,7 @@
       const STORAGE_ORDERS = 'rutaneta_v3_orders';
       const STORAGE_CONFIG = 'rutaneta_v3_config';
       const STORAGE_CAL = 'rutaneta_v3_calibration';
+      const STORAGE_GOALS = 'netogo_v1_goals';
       const INTERSTITIAL_COOLDOWN_MS = 4 * 60 * 1000;
       const ORDER_ACTION_AD_COOLDOWN_MS = 60 * 60 * 1000;
       let lastInterstitialAt = 0;
@@ -696,6 +760,9 @@
 
       let orders = loadJSON(STORAGE_ORDERS, []);
       if (!Array.isArray(orders)) orders = [];
+      let goals = { daily: 0, weekly: 0, ...loadJSON(STORAGE_GOALS, {}) };
+      goals.daily = Math.max(0, Number(goals.daily) || 0);
+      goals.weekly = Math.max(0, Number(goals.weekly) || 0);
       let calibration = loadJSON(STORAGE_CAL, { active: false, amount: 0, startKm: 0, fuelType: config.fuelType });
       if (!calibration.fuelType) calibration.fuelType = config.fuelType;
       let calSelectedFuel = calibration.fuelType;
@@ -716,6 +783,8 @@
       const tabOrders = document.getElementById('tabOrders');
       const tabGas = document.getElementById('tabGas');
       const tabSummary = document.getElementById('tabSummary');
+      const tabGoals = document.getElementById('tabGoals');
+      const viewGoals = document.getElementById('viewGoals');
       const viewOrders = document.getElementById('viewOrders');
       const viewGas = document.getElementById('viewGas');
       const viewSummary = document.getElementById('viewSummary');
@@ -842,6 +911,26 @@
       const importJsonInput = document.getElementById('importJsonInput');
       const btnWipeAll = document.getElementById('btnWipeAll');
       const wipeConfirmHint = document.getElementById('wipeConfirmHint');
+
+      // Metas
+      const goalDailyInput = document.getElementById('goalDailyInput');
+      const goalWeeklyInput = document.getElementById('goalWeeklyInput');
+      const btnSaveGoals = document.getElementById('btnSaveGoals');
+      const homeDailyAmount = document.getElementById('homeDailyAmount');
+      const homeDailyBar = document.getElementById('homeDailyBar');
+      const homeDailyStatus = document.getElementById('homeDailyStatus');
+      const homeWeeklyAmount = document.getElementById('homeWeeklyAmount');
+      const homeWeeklyBar = document.getElementById('homeWeeklyBar');
+      const homeWeeklyStatus = document.getElementById('homeWeeklyStatus');
+      const goalDailyCurrent = document.getElementById('goalDailyCurrent');
+      const goalDailyPercent = document.getElementById('goalDailyPercent');
+      const goalDailyBar = document.getElementById('goalDailyBar');
+      const goalDailyRemaining = document.getElementById('goalDailyRemaining');
+      const goalWeeklyCurrent = document.getElementById('goalWeeklyCurrent');
+      const goalWeeklyPercent = document.getElementById('goalWeeklyPercent');
+      const goalWeeklyBar = document.getElementById('goalWeeklyBar');
+      const goalWeeklyRemaining = document.getElementById('goalWeeklyRemaining');
+      const goalWeekRange = document.getElementById('goalWeekRange');
 
       const toast = document.getElementById('toast');
       const toastMsg = document.getElementById('toastMsg');
@@ -1271,6 +1360,62 @@
         if (el) el.addEventListener('input', updateLiveEvaluator);
       });
 
+      function getWeekBoundsISO(date = new Date()) {
+        const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const day = (start.getDay() + 6) % 7; // lunes = 0
+        start.setDate(start.getDate() - day);
+        const end = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+        end.setDate(end.getDate() + 6);
+        const toISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return { start: toISO(start), end: toISO(end) };
+      }
+
+      function getGoalProgress(current, target) {
+        if (target <= 0) return { percent: 0, bar: 0, remaining: 0, achieved: false };
+        return { percent: Math.floor((current / target) * 100), bar: Math.min(100, Math.max(0, (current / target) * 100)), remaining: Math.max(0, target - current), achieved: current >= target };
+      }
+
+      function renderGoals() {
+        const today = getTodayISO();
+        const week = getWeekBoundsISO();
+        const dailyNet = orders.filter(o => o.date === today).reduce((sum, o) => sum + (Number(o.net) || 0), 0);
+        const weeklyNet = orders.filter(o => o.date >= week.start && o.date <= week.end).reduce((sum, o) => sum + (Number(o.net) || 0), 0);
+        const daily = getGoalProgress(dailyNet, goals.daily);
+        const weekly = getGoalProgress(weeklyNet, goals.weekly);
+        const dailyText = goals.daily > 0 ? `${daily.percent}% · ${daily.achieved ? '¡Meta cumplida!' : `faltan ${formatCOP(daily.remaining)}`}` : 'Define tu meta diaria';
+        const weeklyText = goals.weekly > 0 ? `${weekly.percent}% · ${weekly.achieved ? '¡Meta cumplida!' : `faltan ${formatCOP(weekly.remaining)}`}` : 'Define tu meta semanal';
+
+        if (homeDailyAmount) homeDailyAmount.textContent = goals.daily > 0 ? formatCOP(dailyNet) : 'Sin configurar';
+        if (homeDailyBar) homeDailyBar.style.width = `${daily.bar}%`;
+        if (homeDailyProgress) { homeDailyProgress.setAttribute('aria-valuenow', String(daily.bar)); homeDailyProgress.title = goals.daily > 0 ? `Meta diaria: ${daily.percent}%` : 'Meta diaria sin configurar'; }
+        if (homeDailyStatus) homeDailyStatus.textContent = dailyText;
+        if (homeWeeklyAmount) homeWeeklyAmount.textContent = goals.weekly > 0 ? formatCOP(weeklyNet) : 'Sin configurar';
+        if (homeWeeklyBar) homeWeeklyBar.style.width = `${weekly.bar}%`;
+        if (homeWeeklyProgress) { homeWeeklyProgress.setAttribute('aria-valuenow', String(weekly.bar)); homeWeeklyProgress.title = goals.weekly > 0 ? `Meta semanal: ${weekly.percent}%` : 'Meta semanal sin configurar'; }
+        if (homeWeeklyStatus) homeWeeklyStatus.textContent = weeklyText;
+
+        if (goalDailyInput && document.activeElement !== goalDailyInput) goalDailyInput.value = goals.daily ? numFmt.format(goals.daily) : '';
+        if (goalWeeklyInput && document.activeElement !== goalWeeklyInput) goalWeeklyInput.value = goals.weekly ? numFmt.format(goals.weekly) : '';
+        if (goalDailyCurrent) goalDailyCurrent.textContent = formatCOP(dailyNet);
+        if (goalDailyPercent) goalDailyPercent.textContent = goals.daily > 0 ? `${daily.percent}%` : '—';
+        if (goalDailyBar) goalDailyBar.style.width = `${daily.bar}%`;
+        if (goalDailyRemaining) goalDailyRemaining.textContent = goals.daily <= 0 ? 'Define una meta para comenzar.' : daily.achieved ? `¡Excelente! Superaste tu objetivo por ${formatCOP(dailyNet - goals.daily)}.` : `Te faltan ${formatCOP(daily.remaining)} para alcanzar tu meta de hoy.`;
+        if (goalWeeklyCurrent) goalWeeklyCurrent.textContent = formatCOP(weeklyNet);
+        if (goalWeeklyPercent) goalWeeklyPercent.textContent = goals.weekly > 0 ? `${weekly.percent}%` : '—';
+        if (goalWeeklyBar) goalWeeklyBar.style.width = `${weekly.bar}%`;
+        if (goalWeeklyRemaining) goalWeeklyRemaining.textContent = goals.weekly <= 0 ? 'Define una meta para comenzar.' : weekly.achieved ? `¡Excelente! Superaste tu objetivo por ${formatCOP(weeklyNet - goals.weekly)}.` : `Te faltan ${formatCOP(weekly.remaining)} para alcanzar tu meta semanal.`;
+        if (goalWeekRange) goalWeekRange.textContent = `${week.start.slice(8,10)}/${week.start.slice(5,7)} – ${week.end.slice(8,10)}/${week.end.slice(5,7)}`;
+      }
+
+      if (btnSaveGoals) btnSaveGoals.addEventListener('click', () => {
+        goals = { daily: Math.max(0, parseMoney(goalDailyInput ? goalDailyInput.value : 0)), weekly: Math.max(0, parseMoney(goalWeeklyInput ? goalWeeklyInput.value : 0)) };
+        saveJSON(STORAGE_GOALS, goals);
+        renderGoals();
+        showToast('Metas guardadas correctamente');
+      });
+      [goalDailyInput, goalWeeklyInput].forEach(attachMoneyFormatter);
+      document.querySelectorAll('[data-open-goals]').forEach(btn => btn.addEventListener('click', () => switchTab('goals')));
+
       function renderOrdersTab() {
         const selectedDate = getTodayISO();
         if (orderDateBadge) orderDateBadge.textContent = selectedDate;
@@ -1292,6 +1437,7 @@
         if (todayKm) todayKm.textContent = `${km.toLocaleString('es-CO', { maximumFractionDigits: 1 })} km`;
         if (todayGreenPct) todayGreenPct.textContent = dayOrders.length > 0 ? `${Math.round((greens / dayOrders.length) * 100)}%` : '0%';
         if (todayOrderCount) todayOrderCount.textContent = dayOrders.length;
+        renderGoals();
 
         if (!todayOrdersList) return;
         if (dayOrders.length === 0) {
@@ -1667,9 +1813,11 @@
         if (viewOrders) viewOrders.classList.add('hidden');
         if (viewGas) { viewGas.classList.add('hidden'); viewGas.classList.remove('flex'); }
         if (viewSummary) { viewSummary.classList.add('hidden'); viewSummary.classList.remove('flex'); }
+        if (viewGoals) { viewGoals.classList.add('hidden'); viewGoals.classList.remove('flex'); }
         if (tabOrders) tabOrders.className = inactive;
         if (tabGas) tabGas.className = inactive;
         if (tabSummary) tabSummary.className = inactive;
+        if (tabGoals) tabGoals.className = inactive;
 
         if (name === 'orders') {
           if (viewOrders) viewOrders.classList.remove('hidden');
@@ -1682,6 +1830,11 @@
           if (tabGas) tabGas.className = active;
           window.scrollTo({ top: 0, behavior: 'instant' });
           renderGasTab();
+        } else if (name === 'goals') {
+          if (viewGoals) { viewGoals.classList.remove('hidden'); viewGoals.classList.add('flex'); }
+          if (tabGoals) tabGoals.className = active;
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          renderGoals();
         } else {
           if (viewSummary) { viewSummary.classList.remove('hidden'); viewSummary.classList.add('flex'); }
           if (tabSummary) tabSummary.className = active;
@@ -1694,6 +1847,7 @@
       if (tabOrders) tabOrders.addEventListener('click', () => switchTab('orders'));
       if (tabGas) tabGas.addEventListener('click', () => switchTab('gas'));
       if (tabSummary) tabSummary.addEventListener('click', () => switchTab('summary'));
+      if (tabGoals) tabGoals.addEventListener('click', () => switchTab('goals'));
       if (btnGasPill) btnGasPill.addEventListener('click', () => switchTab('gas'));
 
       function selectFuelType(newFuel) {
@@ -1921,7 +2075,7 @@
 
       if (btnExportJSON) {
         btnExportJSON.addEventListener('click', () => {
-          const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'NetoGo', version: 3, exportedAt: new Date().toISOString(), orders, config, calibration }, null, 2)], { type: 'application/json;charset=utf-8;' }));
+          const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'NetoGo', version: 4, exportedAt: new Date().toISOString(), orders, config, calibration, goals }, null, 2)], { type: 'application/json;charset=utf-8;' }));
           const a = document.createElement('a'); a.href = url; a.download = `NetoGo_Copia_${getTodayISO()}.json`;
           document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
           showToast('Copia de seguridad guardada');
@@ -1943,10 +2097,11 @@
               migrateCalibratedRate();
               config.gasCostPerKm = getEffectiveGasRate();
               calibration = (data.calibration && typeof data.calibration === 'object') ? data.calibration : { active: false, amount: 0, startKm: 0, fuelType: config.fuelType };
+              goals = { daily: Math.max(0, Number(data.goals?.daily) || 0), weekly: Math.max(0, Number(data.goals?.weekly) || 0) };
               calSelectedFuel = calibration.fuelType || config.fuelType;
               reserve1Confirmed = Boolean(calibration.active); reserve2Confirmed = false;
-              saveJSON(STORAGE_ORDERS, orders); saveJSON(STORAGE_CONFIG, config); saveJSON(STORAGE_CAL, calibration);
-              recalculateOrdersWithCurrentRules(); renderGasTab(); updateLiveEvaluator(); renderOrdersTab(); renderSummaryTab();
+              saveJSON(STORAGE_ORDERS, orders); saveJSON(STORAGE_CONFIG, config); saveJSON(STORAGE_CAL, calibration); saveJSON(STORAGE_GOALS, goals);
+              recalculateOrdersWithCurrentRules(); renderGasTab(); updateLiveEvaluator(); renderOrdersTab(); renderSummaryTab(); renderGoals();
               showToast(`Datos recuperados (${orders.length} pedidos)`);
             } catch { showToast('No se pudo leer la copia de datos', 'error'); }
           };
@@ -1999,6 +2154,7 @@
       renderGasTab();
       updateLiveEvaluator();
       renderOrdersTab();
+      renderGoals();
       renderSummaryTab();
 
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

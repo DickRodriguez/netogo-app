@@ -720,10 +720,12 @@
       const STORAGE_CONFIG = 'rutaneta_v3_config';
       const STORAGE_CAL = 'rutaneta_v3_calibration';
       const STORAGE_GOALS = 'netogo_v1_goals';
-      const INTERSTITIAL_COOLDOWN_MS = 4 * 60 * 1000;
-      const ORDER_ACTION_AD_COOLDOWN_MS = 60 * 60 * 1000;
-      let lastInterstitialAt = 0;
-      let lastOrderActionAdAt = 0;
+      const INTERSTITIAL_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutos
+      const STORAGE_LAST_AD = 'netogo_v1_last_interstitial';
+      const ORDERS_PER_AD = 4;
+      const STORAGE_SAVE_COUNT = 'netogo_v1_saved_orders_for_ad';
+      let lastInterstitialAt = Number(localStorage.getItem(STORAGE_LAST_AD)) || 0;
+      let savedOrdersForAd = Number(localStorage.getItem(STORAGE_SAVE_COUNT)) || 0;
       let editingOrderId = null;
       let isProgrammaticSlideTransition = false;
       let activeSlide = 0;
@@ -1003,19 +1005,26 @@
         toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 3600);
       }
 
-      function triggerSummaryInterstitialIfReady() {
+      // Un solo tiempo de espera para todos los intersticiales (se conserva al cerrar la app)
+      function showInterstitialIfReady() {
+        if (!window.NetoGoAds?.showInterstitial) return;
         const now = Date.now();
         if (now - lastInterstitialAt < INTERSTITIAL_COOLDOWN_MS) return;
         lastInterstitialAt = now;
-        if (window.NetoGoAds?.showInterstitial) window.NetoGoAds.showInterstitial();
+        saveJSON(STORAGE_LAST_AD, now);
+        window.NetoGoAds.showInterstitial();
       }
-
-      function triggerOrderActionInterstitialIfReady() {
-        const now = Date.now();
-        if (now - lastOrderActionAdAt < ORDER_ACTION_AD_COOLDOWN_MS) return;
-        lastOrderActionAdAt = now;
-        if (window.NetoGoAds?.showInterstitial) window.NetoGoAds.showInterstitial();
+      // Guardar Pedido: un anuncio cada 4 pedidos guardados (rápido y detallado suman juntos)
+      function countSavedOrderForAd() {
+        savedOrdersForAd++;
+        if (savedOrdersForAd >= ORDERS_PER_AD) {
+          savedOrdersForAd = 0;
+          window.NetoGoAds?.showInterstitial?.();
+        }
+        saveJSON(STORAGE_SAVE_COUNT, savedOrdersForAd);
       }
+      const triggerSummaryInterstitialIfReady = showInterstitialIfReady;
+      const triggerOrderActionInterstitialIfReady = showInterstitialIfReady;
 
       function currentRate() {
         const editing = orders.find(x => x.id === editingOrderId);
@@ -1328,6 +1337,7 @@
         renderOrdersTab();
         renderSummaryTab();
         showToast('Pedido guardado');
+        countSavedOrderForAd();
       }
 
       if (btnSaveOrder) btnSaveOrder.addEventListener('click', () => saveOrderFromMode('quick'));

@@ -78,6 +78,27 @@
       nav button { font-size: 11px; padding-left: 0.25rem; padding-right: 0.25rem; }
       #btnLegKindStore, #btnLegKindDelivery { white-space: normal; text-align: center; line-height: 1.1; font-size: 10px; }
     }
+    /* Brillo pastel al completar una meta */
+    .goal-glow-daily { --c1: #a7f3d0; --c2: #fef08a; --c3: #99f6e4; }
+    .goal-glow-weekly { --c1: #bae6fd; --c2: #ddd6fe; --c3: #fbcfe8; }
+    .goal-glow-daily, .goal-glow-weekly { animation: goalHalo 4.5s ease-in-out infinite; }
+    .goal-glow-daily > div, .goal-glow-weekly > div {
+      background-image: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c1)) !important;
+      background-size: 200% 100%;
+      animation: goalShimmer 3s linear infinite;
+    }
+    @keyframes goalShimmer {
+      from { background-position: 0% 0; }
+      to { background-position: -200% 0; }
+    }
+    @keyframes goalHalo {
+      0%, 100% { box-shadow: 0 0 7px 1px var(--c1); }
+      33% { box-shadow: 0 0 9px 2px var(--c2); }
+      66% { box-shadow: 0 0 9px 2px var(--c3); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .goal-glow-daily, .goal-glow-weekly, .goal-glow-daily > div, .goal-glow-weekly > div { animation: none; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center pb-28 bg-[#f4f6f8] text-slate-900">
@@ -1404,6 +1425,10 @@
         if (goalWeeklyPercent) goalWeeklyPercent.textContent = goals.weekly > 0 ? `${weekly.percent}%` : '—';
         if (goalWeeklyBar) goalWeeklyBar.style.width = `${weekly.bar}%`;
         if (goalWeeklyRemaining) goalWeeklyRemaining.textContent = goals.weekly <= 0 ? 'Define una meta para comenzar.' : weekly.achieved ? `¡Excelente! Superaste tu objetivo por ${formatCOP(weeklyNet - goals.weekly)}.` : `Te faltan ${formatCOP(weekly.remaining)} para alcanzar tu meta semanal.`;
+        // Brillo solo en las metas completas
+        [[homeDailyProgress, 'goal-glow-daily', daily], [goalDailyBar?.parentElement, 'goal-glow-daily', daily],
+         [homeWeeklyProgress, 'goal-glow-weekly', weekly], [goalWeeklyBar?.parentElement, 'goal-glow-weekly', weekly]]
+          .forEach(([track, cls, progress]) => track?.classList.toggle(cls, Boolean(progress.achieved)));
         if (goalWeekRange) goalWeekRange.textContent = `${week.start.slice(8,10)}/${week.start.slice(5,7)} – ${week.end.slice(8,10)}/${week.end.slice(5,7)}`;
       }
 
